@@ -2,7 +2,7 @@
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
 const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz']
-const questions = ['Wie war dein Tag?','Was hast du gegessen?','Hattest du Verdauungsbeschwerden?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
+const questions = ['Wie war dein Tag?','Was hast du gegessen?','Wie hat sich dein Bauch heute angefühlt?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
 const defaults = [
   ['Sehr schlecht','Schlecht','Okay','Gut','Sehr gut'],
   ['Milchprodukte','Weizen','Gemüse','Obst','Kaffee','Süßes'],
@@ -31,7 +31,7 @@ function optionLists(source) {
 }
 let options=optionLists(data)
 let drafts = structuredClone(data.entries)
-let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
+let day = today(), view = data.focus ? 0 : 3, food = 0, symptom = 1
 let installPrompt, offlineReady = false
 const current = () => drafts[day] ??= {}
 const focusAreas=[0,3,2]
@@ -39,7 +39,6 @@ function activeFocus() {
   const selected=focusAreas.filter(k=>data.focus?.includes(k))
   return selected.length?selected:focusAreas
 }
-const steps=()=>[...activeFocus(),7]
 function persist(next) {
   try {
     if(blocked) throw Error()
@@ -84,7 +83,6 @@ function openDay(value,edit=false) {
   if(!value || value>today()) return
   editing=edit
   day=value
-  step=0
   go(2)
 }
 function dayPicker() {
@@ -112,7 +110,6 @@ function openChosenDay() {
 function selectDate(value) {
   if(!value||value>today()) return
   day=value
-  step=0
   render()
 }
 function moveMonth(delta) {
@@ -151,25 +148,27 @@ function monthView() {
 }
 function saveEntry() {
   const entry=structuredClone(current())
-  if(entry.digestYes&&!entry[2]?.length&&steps().includes(2)) {
-    step=steps().indexOf(2)
-    go(2)
+  if(entry.digestYes&&!entry[2]?.length&&activeFocus().includes(2)) {
+    $('#more2').open=true
     $('#message').textContent='Wähle mindestens eine Beschwerde.'
     return
   }
   delete entry.digestYes
+  delete entry.customTime
   if(!Object.values(entry).some(v=>typeof v==='string'?v.trim():v.length)) {
     $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'
     return
   }
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
-    step=0
     go(0)
     $('#message').textContent='Tag gespeichert.'
   }
 }
 function summary(e) {
-  return [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
+  return focusAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
+    const j=e[scoreKeys[k]][0]
+    return '<p>'+labels[k]+' · '+(j+1)+'/5 · '+options[0][j]+'</p>'
+  }).join('')+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
     extraSummary(e)+(e.note?'<p>'+esc(e.note)+'</p>':'')
 }
 function entryView() {
@@ -180,24 +179,20 @@ function entryView() {
       '<article class="entry">'+summary(saved)+'</article>'+
       '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button><button class="danger" onclick="removeDay(day)">Eintrag löschen</button>'
   }
-  const k=steps()[step], mood=current()[0]?.[0]
-  app.style.setProperty('--pick',colors[mood]||'#f6f5f3')
-  let html='<div class="sky"><div class="steps" aria-label="Schritt '+(step+1)+' von '+steps().length+'">'+steps().map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div><small>'+fmt(day)+'</small><h1>'+questions[k]+'</h1>'
-  if(k===0) html+='<div class="sun">'+face(mood??3)+'</div><h2>'+(options[0][mood]||'Wähle deine Stimmung')+'</h2>'
-  html+='</div>'
-  if(k===7) return html+'<textarea aria-label="Notiz" rows="6" placeholder="Deine Notiz (optional)" oninput="current().note=this.value">'+esc(current().note||'')+'</textarea><button class="cta" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button>'
-  html+=k===2?digestion():k===3?sleepFields():choices(k)
-  if(k===0) html+='<div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'+moodExtras()
-  if(k===1) html+='<h2>Essensmenge</h2>'+choices(6)
-  return html+'<button class="cta" onclick="nextStep()">Weiter '+icon(2)+'</button>'
-}
-function nextStep() {
-  if(steps()[step]===2&&current().digestYes&&!current()[2]?.length) {
-    $('#message').textContent='Wähle mindestens eine Beschwerde.'
-    return
-  }
-  step++
-  go(2)
+  const e=current()
+  const times=suggestedTimes(day)
+  const sleepHint=e.bed||e.wake?'Zeiten: '+(e.bed||'–')+' bis '+(e.wake||'–'):
+    times.some(Boolean)&&!e.customTime?'Vorschlag: '+(times[0]||'–')+' bis '+(times[1]||'–'):'Erholung und Schlafzeiten'
+  const extras={0:'Gefühle, Aktivitäten & Ereignisse',3:sleepHint,2:'Beschwerden angeben'}
+  return '<div class="daily"><h1>'+fmt(day)+'</h1>'+
+    activeFocus().map(k=>{
+      const j=e[scoreKeys[k]]?.[0]
+      return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+
+        scale(k)+'<details id="more'+k+'"><summary>'+extras[k]+'</summary>'+
+        (k===0?moodExtras():k===3?sleepFields():digestion())+'</details></div>'
+    }).join('')+
+    '<textarea aria-label="Notiz" rows="2" placeholder="Notiz (optional)" oninput="current().note=this.value">'+esc(e.note||'')+'</textarea>'+
+    '<button class="cta" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button></div>'
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return
@@ -225,7 +220,7 @@ function applySettings() {
   const focus=[...document.querySelectorAll('.check input:checked')].map(el=>+el.value)
   if(!focus.length) { $('#message').textContent='Wähle mindestens einen Bereich.';return }
   const routine=Object.fromEntries(routineKeys.map(k=>[k,document.getElementById(k).value]))
-  if(persist({...data,focus,routine})) {step=0;go(0)}
+  if(persist({...data,focus,routine})) {go(0)}
 }
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 const themes=['dark','light','system']
@@ -341,10 +336,10 @@ function downloadBackup() {
   if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
 }
 function exportCsv() {
-  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz']]
+  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)']]
   for(const day of Object.keys(data.entries).sort()) {
     const e=data.entries[day]
-    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note])
+    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):'')])
   }
   function cell(value='') {
     const safe=/^\s*[=+@-]/.test(value)?"'"+value:value
@@ -378,6 +373,7 @@ function readBackup(text) {
     for(const [k,v] of Object.entries(e)) {
       if(['note','moodText'].includes(k)&&typeof v==='string') continue
       if(['bed','wake'].includes(k)&&validTime(v)) continue
+      if(['sleepScore','gutScore'].includes(k)&&validList(v,5)&&v.length<=1) continue
       if(k==='rest'&&(v===''||rested.includes(v))) continue
       if(/^tags[0-2]$/.test(k)&&validTags(v)) continue
       if(!/^[0-6]$/.test(k)||!validList(v,restoredOptions[k].length)) throw Error()
@@ -399,7 +395,6 @@ async function restoreBackup(file) {
   symptom=1
   drafts=structuredClone(copy.entries)
   day=today()
-  step=0
   go(0)
   $('#message').textContent='Backup wiederhergestellt.'
 }
@@ -447,11 +442,13 @@ async function installApp() {
   installation()
 }
 function render() {
+  const expanded=view===2?[...document.querySelectorAll('.daily details[open]')].map(el=>el.id):[]
   const back=view===2
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?0:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
-  app.innerHTML='<header>'+(back?'<button onclick="if(step>0){step--;go(2)}else go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if($('#category')) showOptions()
+  for(const id of expanded) { const el=document.getElementById(id); if(el) el.open=true }
   if(view===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
   applyTheme()
   installation()

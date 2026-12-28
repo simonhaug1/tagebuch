@@ -61,26 +61,64 @@ function routineForm() {
         return '<label>'+label+'<input id="'+key+'" type="time" value="'+(data.routine?.[key]||'')+'"></label>'
       }).join('')+'</div>').join('')+'</div>'
 }
-function sleepFields() {
-  const e=current(),weekend=[0,6].includes(new Date(day+'T12:00:00').getDay())
-  const times=routineKeys.slice(weekend?2:0,weekend?4:2).map(k=>data.routine?.[k]||'')
-  return choices(3)+'<h2>Wie erholt warst du am Morgen?</h2><div class="tags">'+
-    rested.map(t=>'<button style="--pick:#aacdff" aria-pressed="'+(e.rest===t)+'" onclick="current().rest=current().rest===this.textContent?&quot;&quot;:this.textContent;render()">'+t+'</button>').join('')+
-    '</div><details '+(e.bed||e.wake?'open':'')+'><summary>Schlafzeiten ergänzen</summary><div class="times">'+
-    ['bed','wake'].map((k,i)=>'<label>'+['Zubettgehen','Aufwachen'][i]+'<input id="'+k+'" type="time" value="'+(e[k]||'')+'" onchange="current().'+k+'=this.value"></label>').join('')+'</div>'+
-    (times.some(Boolean)?'<button class="action" onclick="useTimes()">Übliche Zeiten übernehmen ('+times.join(' – ')+')</button>':'')+'</details>'
+// Align new scores with the zero-based, single-choice mood value.
+const scoreKeys={0:0,3:'sleepScore',2:'gutScore'}
+function aspectFace(k,j) {
+  if(k===0) return face(j)
+  const sleeping=k===3
+  const silhouette=sleeping
+    ? '<circle cx="48" cy="60" r="38"/><path fill="#a8bcff" d="M9 49Q10 12 50 6Q77 2 92 31Q75 22 76 39Z"/><path fill="#f1f4ff" d="M7 44Q33 25 81 33L84 45Q41 39 9 56Z"/><circle fill="#fff" cx="91" cy="31" r="7"/><path fill="#fff" stroke="none" d="m39 12 3 6 7 1-5 5 1 6-6-3-6 3 1-6-5-5 7-1Z"/>'
+    : '<path d="M32 4H45V20Q45 31 55 25C81 10 101 39 93 65Q83 94 55 89Q32 82 28 76Q18 74 18 94H5Q1 58 25 56Q43 56 36 40Q31 32 32 4Z"/><path d="M65 30Q78 26 85 42" fill="none" stroke="#fff" opacity=".7"/>'
+  const mouth=['M-14 14Q0 -1 14 14','M-10 13Q0 6 10 13','M-9 11H9','M-12 8Q0 22 12 8','M-13 7H13Q0 29-13 7Z'][j]
+  const eyes=sleeping
+    ? (j<2?'M-22 -6l10 4-10 3M22 -6l-10 4 10 3':'M-23 -5q6 8 12 0M11 -5q6 8 12 0')
+    : (j<3?'M-13 -6v5M13 -6v5':'M-19 -2q6-9 12 0M7 -2q6-9 12 0')
+  return '<svg aria-hidden="true" viewBox="0 0 100 100" stroke="#202b40" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="'+colors[j]+'">'+silhouette+
+    '<g transform="'+(sleeping?'translate(48 64)':'translate(64 58) scale(.88)')+'" stroke-width="5"><path fill="none" d="'+eyes+'"/><path fill="'+(j===4?'#202b40':'none')+'" d="'+mouth+'"/></g></svg>'
 }
-function useTimes(){
-  const offset=[0,6].includes(new Date(day+'T12:00:00').getDay())?2:0
-  ;['bed','wake'].forEach((k,i)=>{
-    const value=data.routine[routineKeys[offset+i]]
-    if(value) current()[k]=value
-  })
+function scale(k) {
+  const selected=current()[scoreKeys[k]]?.[0]
+  return '<div id="rating'+k+'" class="choices rating">'+options[0].map((label,j)=>
+    '<button aria-label="'+labels[k]+' · '+(j+1)+' · '+label+'" aria-pressed="'+(j===selected)+'" style="--pick:'+colors[j]+'" onclick="rate('+k+','+j+')">'+aspectFace(k,j)+'<span>'+(j+1)+'</span></button>'
+  ).join('')+'</div><div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'
+}
+function rate(k,j) {
+  const key=scoreKeys[k]
+  current()[key]=current()[key]?.[0]===j?[]:[j]
   render()
+  document.querySelectorAll('#rating'+k+' button')[j].focus({preventScroll:true})
+}
+function suggestedTimes(d) {
+  const weekend=[0,6].includes(new Date(d+'T12:00:00').getDay())
+  return routineKeys.slice(weekend?2:0,weekend?4:2).map(k=>data.routine?.[k]||'')
+}
+function timeMode(mode) {
+  const e=current()
+  const [bed,wake]=suggestedTimes(day)
+  if(mode==='usual') {e.bed=bed;e.wake=wake}
+  if(mode==='skip') {delete e.bed;delete e.wake}
+  if(mode==='other'&&!e.customTime&&e.bed===bed&&e.wake===wake) {delete e.bed;delete e.wake}
+  e.customTime=mode==='other'
+  render()
+}
+function sleepFields() {
+  const e=current(),times=suggestedTimes(day),has=times.some(Boolean)
+  const filled=!!(e.bed||e.wake)
+  const other=e.customTime||(filled&&((e.bed||'')!==times[0]||(e.wake||'')!==times[1]))
+  const usual=filled&&!other
+  return '<h2>Wie erholt warst du am Morgen?</h2><div class="tags">'+
+    rested.map(t=>'<button style="--pick:#aacdff" aria-pressed="'+(e.rest===t)+'" onclick="current().rest=current().rest===this.textContent?&quot;&quot;:this.textContent;render()">'+t+'</button>').join('')+
+    '</div><h2>Schlafzeiten <small>· optional</small></h2>'+
+    (has?'<p class="sub">Nacht auf '+new Date(day+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long'})+' · '+(times[0]||'–')+' bis '+(times[1]||'–')+' Uhr</p>':'')+
+    '<div class="tags">'+(has?'<button aria-pressed="'+usual+'" style="--pick:#94e1b4" onclick="timeMode(&quot;usual&quot;)">Zeiten übernehmen</button>':'')+
+    '<button aria-pressed="'+!!other+'" style="--pick:#aacdff" onclick="timeMode(&quot;other&quot;)">'+(has?'Andere Zeiten':'Zeiten eintragen')+'</button>'+
+    (other||filled?'<button onclick="timeMode(&quot;skip&quot;)">Ohne Zeiten</button>':'')+'</div>'+
+    (other?'<div class="times">'+['bed','wake'].map((k,i)=>'<label>'+['Zubettgehen','Aufwachen'][i]+'<input id="'+k+'" type="time" value="'+(e[k]||'')+'" oninput="current().'+k+'=this.value"></label>').join('')+'</div>':'')+
+    '<details><summary>Weitere Angaben zum Schlaf</summary>'+choices(3)+'</details>'
 }
 function digestion() {
   const a=current()[2]||[],yes=!!a.length&&!a.includes(0)||current().digestYes
-  return '<div class="tags"><button style="--pick:#94e1b4" aria-pressed="'+a.includes(0)+'" onclick="current()[2]=[0];delete current().digestYes;render()">Keine Beschwerden</button>'+
+  return '<h2>Hattest du Beschwerden?</h2><div class="tags"><button style="--pick:#94e1b4" aria-pressed="'+a.includes(0)+'" onclick="current()[2]=[0];delete current().digestYes;render()">Keine Beschwerden</button>'+
     '<button style="--pick:#ffd587" aria-pressed="'+!!yes+'" onclick="if(current()[2]?.includes(0))current()[2]=[];current().digestYes=true;render()">Ja, Beschwerden</button></div>'+
     (yes?'<h2>Welche Beschwerden?</h2>'+choices(2):'')
 }
@@ -97,7 +135,7 @@ function shiftPeriod(n) {
   if(period===2) anchor=new Date(anchor.getFullYear()+n,0,1)
   render()
 }
-function moodStats() {
+function ratingStats() {
   const y=anchor.getFullYear(),m=anchor.getMonth()
   const start=new Date(y,m,anchor.getDate()-(anchor.getDay()+6)%7,12)
   if(period>0) start.setFullYear(y,period===1?m:0,1)
@@ -107,7 +145,8 @@ function moodStats() {
   const days=[]
   for(let d=new Date(start);d<end;d.setDate(d.getDate()+1)) days.push(dateKey(d))
   const rows=days.map(d=>data.entries[d]).filter(Boolean)
-  const score=e=>e?.[0]?.length?e[0][0]+1:null
+  const key=scoreKeys[focusAreas[analysisTab]]
+  const score=e=>e?.[key]?.length?e[key][0]+1:null
   const mean=a=>{const v=a.map(score).filter(Boolean);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
   const fmtShort=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
   const title=[fmtShort(start)+(start.getFullYear()!==new Date(end-1).getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(new Date(end-1))+' '+new Date(end-1).getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
@@ -117,10 +156,10 @@ function moodStats() {
     const label=period===2?'JFMAMJJASOND'[i]:period===1?(i%5===0?i+1:''):['Mo','Di','Mi','Do','Fr','Sa','So'][i]
     return '<div title="'+keys[0]+' · '+(v?v.toFixed(1):'–')+'"><div class="track">'+(v?'<i style="height:'+v*20+'%;background:'+colors[Math.round(v)-1]+'"></i>':'')+'</div><small>'+label+'</small></div>'
   }).join('')
-  const calendar=period===2?'': '<h2>Stimmungskalender</h2><div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
+  const calendar=period===2?'': '<h2>'+['Stimmungskalender','Schlafkalender','Verdauungskalender'][analysisTab]+'</h2><div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat((start.getDay()+6)%7)+days.map(d=>{
       const v=score(data.entries[d])
-      return '<button '+(d>today()?'disabled ':'')+'aria-label="'+fmt(d)+' · '+(v?options[0][v-1]:'Keine Stimmung')+'" onclick="openDay(&quot;'+d+'&quot;)" '+(v?'style="background:'+colors[v-1]+';color:#222"':'')+'>'+Number(d.slice(-2))+'</button>'
+      return '<button '+(d>today()?'disabled ':'')+'aria-label="'+fmt(d)+' · '+(v?options[0][v-1]:'Keine Bewertung')+'" onclick="openDay(&quot;'+d+'&quot;)" '+(v?'style="background:'+colors[v-1]+';color:#222"':'')+'>'+Number(d.slice(-2))+'</button>'
     }).join('')+'</div>'
   function rank(i) {
     const counts=new Map()
@@ -139,10 +178,15 @@ function moodStats() {
   const average=mean(rows), rated=rows.filter(score).length
   return '<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'+
-    '<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Stimmung erfasst')+'</h2>'+
+    '<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Bewertung erfasst')+'</h2>'+
     '<div class="trend">'+chart+'</div><small>'+(period===2?'Monatsmittelwerte':'Tageswerte')+' · 1 sehr schlecht bis 5 sehr gut</small>'+calendar+
-    '<h2>Häufigste Gefühle</h2>'+rank(0)+'<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)
+    (analysisTab?'':'<h2>Häufigste Gefühle</h2>'+rank(0)+'<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1))
 }
 function stats() {
-  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="0">Stimmung</option><option value="1" '+(analysisTab?'selected':'')+'>Ernährung und Verdauung</option></select>'+(analysisTab?foodStats():moodStats())
+  const tabs=focusAreas.map(k=>labels[k])
+  if(Object.values(data.entries).some(e=>e[1]?.length)) tabs.push('Ernährung und Verdauung')
+  if(analysisTab>=tabs.length) analysisTab=0
+  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()">'+
+    tabs.map((t,i)=>'<option value="'+i+'" '+(i===analysisTab?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
+    (analysisTab===3?foodStats():ratingStats())
 }

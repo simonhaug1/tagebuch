@@ -10,14 +10,16 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 
 1. Wähle unter **Einstellungen → Fokus ändern** aus, ob du Stimmung, Schlaf und Verdauung festhalten möchtest.
 2. Unter **Eintrag** ist heute gelb markiert. Mint mit Häkchen bedeutet gespeichert, Grau bedeutet offen. Wähle einen Tag und dann den Button unter dem Kalender. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
-3. Gehe mit **Weiter** durch die Fragen und tippe auf **Tag speichern**. Gespeicherte Tage kannst du über **Eintrag ansehen** bearbeiten oder löschen.
+3. Bewerte alle aktiven Bereiche auf einer Seite, ergänze bei Bedarf die optionale Notiz und tippe auf **Tag speichern**. Gespeicherte Tage kannst du über **Eintrag ansehen** bearbeiten oder löschen.
 ## Stimmung, Schlaf und Verdauung
 
-- **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Stimmung · Schnellauswahl** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
-- **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für Wochentage und Wochenenden kannst du bei der Einrichtung oder unter **Einstellungen → Fokus ändern** hinterlegen. Der Aufwachtag bestimmt den Vorschlag. Übernimm ihn bei Bedarf oder trage abweichende Zeiten ein.
-- **Verdauung** — Wähle „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
+Die drei Leitfragen verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr gut). Die Gesichter unterscheiden sich durch ihre Form. Zusätzliche Angaben lassen sich pro Bereich aufklappen.
 
-**Verlauf** öffnet die aktuelle Woche. Hier kannst du durch Wochen, Monate und Jahre blättern. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Im farbigen Kalender öffnet ein Tipp den jeweiligen Tag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
+- **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Stimmung · Schnellauswahl** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
+- **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für Wochentage und Wochenenden kannst du bei der Einrichtung oder unter **Einstellungen → Fokus ändern** hinterlegen. Der Aufwachtag bestimmt den Vorschlag. Tippe auf den Vorschlag und wähle **Zeiten übernehmen** oder **Andere Zeiten**. Ohne Bestätigung werden keine vorgeschlagenen Zeiten gespeichert.
+- **Verdauung** — Bewerte, wie sich dein Bauch angefühlt hat. Wähle zusätzlich „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
+
+**Verlauf** öffnet die aktuelle Woche. Wähle Stimmung, Schlaf oder Verdauung und blättere durch Wochen, Monate und Jahre. Frühere Angaben ohne Bewertung werden nicht nachträglich in Zahlen umgerechnet. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Im farbigen Kalender öffnet ein Tipp den jeweiligen Tag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
 
 ## Ernährung und Verdauung vergleichen
 

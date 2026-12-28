@@ -168,3 +168,23 @@ main:has(.tags) .cta{position:sticky;bottom:calc(78px + env(safe-area-inset-bott
 .light .planner .empty:not([aria-current]),.light .legend small:nth-child(2) i{background:#e2e5ea;color:#343941}
 .light .planner .future{color:#343941}
 @media(max-width:360px){.planner{gap:5px}.planner button{font-size:14px;border-radius:8px}.legend small{font-size:12px}}
+
+.a .daily h1{font-size:19px;letter-spacing:-.4px;margin-bottom:12px}
+.daily .aspect{padding:13px 0;border-top:1px solid var(--rule)}
+.a .aspect h2{font-size:16px;margin:0}
+.aspect .row small{font-size:12px;flex:none}
+.a .rating{margin:8px 0 0;gap:8px}
+.a .rating button{flex:1;padding:5px 0;border:0;border-radius:13px;background:transparent;color:inherit}
+.a .rating button[aria-pressed=true]{background:var(--bg);outline:2px solid var(--pick)}
+.light .a .rating button[aria-pressed=true]{background:var(--pick);outline-color:var(--ink)}
+.rating svg{display:block;width:36px;height:36px;margin:auto}
+.rating span{display:block;font-size:12px}
+.rating+.row{display:none}
+.daily details{padding:0;border:0}
+.daily summary{font-size:14px;padding:9px 0 0;color:#b9ddff}
+.light .daily summary{color:#14599b}
+.daily textarea{margin:6px 0 0}
+main:has(.daily) .daily .cta{position:static;margin-top:12px;box-shadow:none}
+.daily .tags{margin:10px 0}
+.daily details h2{margin-top:18px!important}
+.daily #rating3 svg,.daily #rating2 svg{width:42px;height:42px;margin:-3px auto}

@@ -150,6 +150,27 @@ function shiftPeriod(n) {
   if(period===2) anchor=new Date(anchor.getFullYear()+n,0,1)
   render()
 }
+const calendarColors=['#ff9282','#ffb779','#ffdc79','#bee38c','#8bdfbb']
+function scoreCalendar(days,selected) {
+  const first=(new Date(days[0]+'T12:00:00').getDay()+6)%7
+  const now=today()
+  const multi=selected.length>1
+  const names=selected.map(k=>labels[k])
+  const shades=calendarColors
+  const key=shades.map((c,i)=>'<span style="background:'+c+'">'+(i+1)+'</span>').join('')
+  const cells=days.map(d=>{
+    const values=selected.map(k=>data.entries[d]?.[scoreKeys[k]]?.[0])
+    const label=fmt(d)+' · '+values.map((v,i)=>names[i]+': '+(v===undefined?'–':v+1)).join(', ')
+    const fill=!multi&&values[0]!==undefined?' style="background:'+shades[values[0]]+';color:#182026"':''
+    const bands=multi&&d<=now?'<span class="bands">'+values.map(v=>'<i style="background:'+(shades[v]||'var(--rule)')+'"></i>').join('')+'</span>':''
+    return '<button title="'+label+'" aria-label="'+label+'" '+(d>now?'disabled ':d===now?'aria-current="date" ':'')+fill+
+      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+bands+'</button>'
+  }).join('')
+  return '<div class="score-month"><small>'+(multi?'Von links nach rechts · '+names.join(' / '):names[0])+'</small>'+
+    '<div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
+    '<span></span>'.repeat(first)+cells+'</div><div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
+    '<small>Grau · keine Bewertung</small></div>'
+}
 function comparison(buckets,title,days) {
   const series=focusAreas.map(k=>buckets.map(keys=>{
     const values=keys.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
@@ -183,7 +204,8 @@ function comparison(buckets,title,days) {
   }).join('')
   const selected=focusAreas.filter(k=>visibleScores.has(k))
   const shown=series.filter((_,i)=>visibleScores.has(focusAreas[i]))
-  const filters='<div class="averages" role="group" aria-label="Sichtbare Linien">'+totals+'</div>'
+  const filters='<div class="averages" role="group" aria-label="Sichtbare Aspekte">'+totals+'</div>'+
+    (period===1?scoreCalendar(days,selected):'')
   if(!shown.some(line=>line.some(v=>v!==null))) return filters+missingRatings(days,days.map(d=>data.entries[d]).filter(Boolean))
   const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+shown.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
   return filters+'<svg class="combined" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 350 205">'+grid+columns+lines+'</svg>'+
@@ -221,10 +243,10 @@ function ratingStats() {
     const label=period===2?'JFMAMJJASOND'[i]:period===1?(i%5===0?i+1:''):['Mo','Di','Mi','Do','Fr','Sa','So'][i]
     return '<div title="'+keys[0]+' · '+(v?v.toFixed(1):'–')+'"><div class="track">'+(v?'<i style="height:'+v*20+'%;background:'+colors[Math.round(v)-1]+'"></i>':'')+'</div><small>'+label+'</small></div>'
   }).join('')
-  const calendar=period===2?'': '<h2>'+['Stimmungskalender','Schlafkalender','Verdauungskalender'][analysisTab]+'</h2><div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
+  const calendar=period===1?scoreCalendar(days,[focusAreas[analysisTab]]):period===2?'': '<h2>'+['Stimmungskalender','Schlafkalender','Verdauungskalender'][analysisTab]+'</h2><div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat((start.getDay()+6)%7)+days.map(d=>{
       const v=score(data.entries[d])
-      return '<button '+(d>today()?'disabled ':'')+'aria-label="'+fmt(d)+' · '+(v?options[0][v-1]:'Keine Bewertung')+'" onclick="openDay(&quot;'+d+'&quot;)" '+(v?'style="background:'+colors[v-1]+';color:#222"':'')+'>'+Number(d.slice(-2))+'</button>'
+      return '<button '+(d>today()?'disabled ':'')+'aria-label="'+fmt(d)+' · '+(v?options[0][v-1]:'Keine Bewertung')+'" onclick="openDay(&quot;'+d+'&quot;)" '+(v?'style="background:'+calendarColors[v-1]+';color:#222"':'')+'>'+Number(d.slice(-2))+'</button>'
     }).join('')+'</div>'
   function rank(i) {
     const counts=new Map()

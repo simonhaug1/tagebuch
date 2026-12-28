@@ -244,3 +244,13 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .jumps button{flex:1;font-size:14px;border:1px solid var(--rule);border-radius:10px;padding:10px 2px;color:var(--tone)}
 @media(min-width:1000px){.jumps{display:none}}
 @media(max-width:350px){.jumps button{font-size:12px}}
+.score-month{text-align:center;margin:16px 0 20px;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.score-month .calendar{margin:10px 0 14px}
+.score-month button{padding:4px;min-height:43px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px}
+.score-month button[aria-current=date]{outline:2px solid var(--ink);outline-offset:1px}
+.bands{display:flex;gap:2px;margin:3px auto 1px;max-width:38px}
+.bands i{height:13px;flex:1;border-radius:3px}
+.score-key{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:5px}
+.score-key span{border-radius:6px;font-size:13px;color:#182026;font-weight:600;width:24px;line-height:24px}
+.score-month small{font-size:12px}
+@media(max-width:355px){.score-key span{width:19px}.score-key{gap:2px}}

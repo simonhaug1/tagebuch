@@ -30,6 +30,7 @@ function optionLists(source) {
   return defaults.map((list,k)=>list.concat(source.extra?.[k]||[]))
 }
 let options=optionLists(data)
+if(data.library?.length===3) data.library.push(...structuredClone(presets.slice(3)))
 let drafts = structuredClone(data.entries)
 let day = today(), view = data.focus ? 0 : 3, food = 0, symptom = 1
 let installPrompt, offlineReady = false
@@ -61,20 +62,21 @@ function choose(k,j) {
   render()
   document.getElementById('v'+k+'-'+j)?.focus({preventScroll:true})
 }
-function choices(k) {
-  return '<div class="'+(k===0?'choices':'list')+'">'+options[k].map((text,j)=>{
+function choiceButtons(k) {
+  return options[k].map((text,j)=>{
     if(k===2&&j===0) return ''
     const selected=!!current()[k]?.includes(j)
     if(!selected && data.hidden?.[k]?.includes(j)) return ''
     const color=k===0?colors[j]:palette[j%palette.length]
     return '<button id="v'+k+'-'+j+'" style="--pick:'+color+'" aria-pressed="'+selected+'" onclick="choose('+k+','+j+')"'+
       (k===0?' aria-label="'+text+'">'+face(j):'>'+esc(text))+'</button>'
-  }).join('')+'</div>'
+  }).join('')
 }
+function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
 function go(target) {
   if(target!==2) editing=false
-  if(target===1) { period=0; anchor=new Date(); analysisTab=0 }
+  if(target===1) { period=0; anchor=new Date(); analysisTab=-1 }
   view=target
   render()
   scrollTo(0,0)
@@ -136,7 +138,7 @@ function monthView() {
   }).join('')
   const saved=data.entries[day],isToday=day===now
   const button=saved?'Eintrag ansehen':isToday?'Heute eintragen':'Eintrag nachtragen'
-  return '<div class="row month-head"><button aria-label="Voriger Monat" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
+  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Voriger Monat" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
     '<h1>'+title+'</h1><button aria-label="Nächster Monat" '+(day.slice(0,7)===now.slice(0,7)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(offset)+grid+'</div>'+
@@ -148,12 +150,7 @@ function monthView() {
 }
 function saveEntry() {
   const entry=structuredClone(current())
-  if(entry.digestYes&&!entry[2]?.length&&activeFocus().includes(2)) {
-    $('#more2').open=true
-    $('#message').textContent='Wähle mindestens eine Beschwerde.'
-    return
-  }
-  delete entry.digestYes
+
   delete entry.customTime
   if(!Object.values(entry).some(v=>typeof v==='string'?v.trim():v.length)) {
     $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'
@@ -180,19 +177,18 @@ function entryView() {
       '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button><button class="danger" onclick="removeDay(day)">Eintrag löschen</button>'
   }
   const e=current()
-  const times=suggestedTimes(day)
-  const sleepHint=e.bed||e.wake?'Zeiten: '+(e.bed||'–')+' bis '+(e.wake||'–'):
-    times.some(Boolean)&&!e.customTime?'Vorschlag: '+(times[0]||'–')+' bis '+(times[1]||'–'):'Erholung und Schlafzeiten'
-  const extras={0:'Gefühle, Aktivitäten & Ereignisse',3:sleepHint,2:'Beschwerden angeben'}
+  const focus=activeFocus()
   return '<div class="daily"><h1>'+fmt(day)+'</h1>'+
-    activeFocus().map(k=>{
+    focus.map(k=>{
       const j=e[scoreKeys[k]]?.[0]
-      return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+
-        scale(k)+'<details id="more'+k+'"><summary>'+extras[k]+'</summary>'+
-        (k===0?moodExtras():k===3?sleepFields():digestion())+'</details></div>'
+      return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
     '<textarea aria-label="Notiz" rows="2" placeholder="Notiz (optional)" oninput="current().note=this.value">'+esc(e.note||'')+'</textarea>'+
-    '<button class="cta" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button></div>'
+    '<button class="cta save-day" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button>'+
+    '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
+    (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
+    focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+labels[k]+'</h3>'+
+      (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+'</div>'
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return
@@ -216,12 +212,61 @@ function foodStats() {
 
   return intro+'<h2>'+esc(options[2][symptom])+' nach Lebensmittelauswahl</h2>'+chart+'<p class="sub">„Mit“ bedeutet, dass du '+esc(options[1][food])+' ausgewählt hast. „Ohne“ zählt Tage mit anderen ausgewählten Lebensmitteln ohne diese Auswahl. Nur Tage mit beiden Angaben zählen. Gemeinsames Auftreten belegt keine Ursache.</p>'
 }
-function applySettings() {
-  const focus=[...document.querySelectorAll('.check input:checked')].map(el=>+el.value)
-  if(!focus.length) { $('#message').textContent='Wähle mindestens einen Bereich.';return }
-  const routine=Object.fromEntries(routineKeys.map(k=>[k,document.getElementById(k).value]))
-  if(persist({...data,focus,routine})) {go(0)}
+function focusControls() {
+  return '<div class="focus-controls"><h2>Mein Fokus</h2><div class="focus-picks">'+focusAreas.map(k=>
+    '<button class="s'+focusAreas.indexOf(k)+'" data-focus="'+k+'" aria-pressed="'+activeFocus().includes(k)+'" onclick="toggleFocus(this)">'+icon(6)+labels[k]+'</button>'
+  ).join('')+'</div><small id="focus-status" role="status">'+(data.focus?'Änderungen werden sofort gespeichert.':'Wähle mindestens einen Bereich.')+'</small></div>'
 }
+function chosenFocus() {
+  return [...document.querySelectorAll('[data-focus][aria-pressed=true]')].map(b=>+b.dataset.focus)
+}
+function toggleFocus(button) {
+  const was=button.getAttribute('aria-pressed')==='true'
+  const status=$('#focus-status')
+  if(was&&chosenFocus().length===1) {
+    status.textContent='Mindestens ein Bereich muss aktiv bleiben.'
+    return
+  }
+  button.setAttribute('aria-pressed',String(!was))
+  const focus=chosenFocus()
+  if(data.focus&&!persist({...data,focus})) {
+    button.setAttribute('aria-pressed',String(was))
+    status.textContent='Änderung konnte nicht gespeichert werden.'
+    return
+  }
+  status.textContent=data.focus?'Fokus gespeichert.':'Auswahl für deinen Tagesbogen.'
+  syncSetup()
+}
+function syncSetup() {
+  if(!$('#setup'))return
+  const focus=chosenFocus()
+  $('#routine').hidden=!focus.includes(3)
+  $('#symptom-setup').hidden=!focus.includes(2)
+}
+function readRoutine() {
+  return Object.fromEntries(routineKeys.map(k=>[k,document.getElementById(k).value]))
+}
+function saveRoutine(){
+  if(data.focus&&persist({...data,routine:readRoutine()})) $('#focus-status').textContent='Schlafzeiten gespeichert.'
+}
+function applySettings() {
+  const focus=chosenFocus()
+  if(focus.length&&persist({...data,focus,routine:readRoutine()})) go(0)
+}
+function newSymptom() {
+  const name=prompt('Welche Beschwerde möchtest du hinzufügen?')?.trim()
+  if(!name) return
+  if(name.length>50)return alert('Bitte auf 50 Zeichen kürzen.')
+  const id=options[2].findIndex(t=>optionKey(t)===optionKey(name))
+  if(id>=0) {
+    if(data.hidden?.[2]?.includes(id)&&!persist({...data,hidden:{...data.hidden,2:data.hidden[2].filter(i=>i!==id)}}))return
+    if(!current()[2]?.includes(id))choose(2,id)
+    return
+  }
+  const next=options[2].length
+  if(persist({...data,extra:{...data.extra,2:[...(data.extra?.[2]||[]),name]}}))choose(2,next)
+}
+
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 const themes=['dark','light','system']
 function applyTheme() {
@@ -236,11 +281,11 @@ function changeTheme(theme) {
   if(persist({...data,theme})) applyTheme()
 }
 const optionKey=text=>text.trim().replace(/\s+/g,' ').normalize().toLocaleLowerCase('de')
-function optionEditor() {
-  return '<details><summary>Eintragsoptionen<small>Schlaf und Beschwerden anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
-    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+[3,2].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>'+
+function optionEditor(setup=false) {
+  return (setup?'<div id="symptom-setup"><h2>Übliche Beschwerden</h2><p class="sub">Wähle deine Schnellauswahl. Du kannst sie später ändern.</p><input type="hidden" id="category" value="2">':'<details><summary>Eintragsoptionen<small>Übliche Beschwerden und Schlaf anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
+    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+[2,3].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>')+
     '<form class="row" onsubmit="event.preventDefault();addOption()"><input id="new-option" aria-label="Neue Option" placeholder="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
-    '<div id="option-status" role="status"></div><div id="option-list"></div></details>'
+    '<div id="option-status" role="status"></div><div id="option-list"></div>'+(setup?'</div>':'</details>')
 }
 function showOptions(message='') {
   const k=Number($('#category').value)
@@ -248,6 +293,7 @@ function showOptions(message='') {
   $('#new-option').placeholder=['','z. B. Haferflocken','z. B. Völlegefühl'][k]||'Neue Option'
   $('#option-status').textContent=message
   $('#option-list').innerHTML=options[k].map((name,i)=>{
+    if(k===2&&i===0)return ''
     const checked=!data.hidden?.[k]?.includes(i)
     return '<label class="check"><input type="checkbox" '+(checked?'checked ':'')+(k===2&&i===0?'disabled ':'')+
       'onchange="toggleOption('+k+','+i+',this)">'+esc(name)+'</label>'
@@ -281,19 +327,18 @@ function toggleOption(k,i,box) {
   if(!persist({...data,hidden:{...data.hidden,[k]:[...ids]}})) box.checked=!box.checked
 }
 function settings() {
-  const focus='<p class="sub">Was möchtest du täglich festhalten?</p>'+
-    focusAreas.map(i=>'<label class="check"><input type="checkbox" value="'+i+'" '+(activeFocus().includes(i)?'checked':'')+'>'+labels[i]+'</label>').join('')+routineForm()+
-    '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'
+  const focus=focusControls()
   const restore='<button class="action" onclick="document.getElementById(&quot;backup&quot;).click()">Backup wiederherstellen</button><input hidden id="backup" type="file" accept=".json,application/json" onchange="restoreBackup(this.files[0]);this.value=null">'
   const privacy='<p class="sub">Deine Einträge bleiben in diesem Browserprofil. Beim Löschen der Websitedaten gehen sie verloren.</p>'
-  if(!data.focus) return '<h1>Deine Schwerpunkte</h1>'+focus+privacy+restore
+  if(!data.focus) return '<div id="setup">'+focus+routineForm()+optionEditor(true)+'<button class="cta" onclick="applySettings()">Tagebuch starten</button>'+privacy+restore+'</div>'
   const paths=['M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1','M3 4h18v13H3zM8 21h8m-4-4v4']
   const count=Object.keys(data.entries).length
-  return '<h1>Einstellungen</h1><div class="prefs"><section><h2>Darstellung</h2><div class="themes">'+
+  return '<h1>Einstellungen</h1><div class="prefs"><section>'+focus+'</section><section><h2>Darstellung</h2><div class="themes">'+
     ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+name+'</button>').join('')+
     '</div></section><section><h2>Tagebuch</h2>'+
-    '<details><summary>Fokus ändern<small>'+activeFocus().map(i=>labels[i]).join(' · ')+' · Schlafzeiten</small></summary>'+focus+'</details>'+
-    '<details><summary>Stimmung · Schnellauswahl<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+optionEditor()+'</section>'+
+    '<details><summary>Schlafzeiten</summary>'+routineForm()+'</details>'+
+    '<details><summary>Stimmung · Schnellauswahl<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+
+    '<details><summary>Verdauung · Schnellauswahl<small>Aktivitäten und Ereignisse</small></summary><div id="gut-editor">'+manageTags(true)+'</div></details>'+optionEditor()+'</section>'+
     '<section><h2>Daten &amp; Backup</h2><p class="sub">'+count+(count===1?' Eintrag':' Einträge')+' · Nur in diesem Browserprofil</p>'+
     '<small id="last-export">'+exportStatus()+'</small>'+
     '<label class="check">Monatliche Erinnerung<input type="checkbox" role="switch" '+(data.remind===false?'':'checked')+' onchange="setReminder(this)"></label>'+
@@ -367,6 +412,7 @@ function readBackup(text) {
   const library=copy.library??presets
   const routine=copy.routine??{}
   if(!validLibrary(library)||!record(routine)||!Object.entries(routine).every(([k,v])=>routineKeys.includes(k)&&validTime(v))) throw Error()
+  if(library.length===3) library.push(...structuredClone(presets.slice(3)))
   const restoredOptions=optionLists({extra})
   for(const [d,e] of Object.entries(copy.entries)) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
@@ -375,7 +421,7 @@ function readBackup(text) {
       if(['bed','wake'].includes(k)&&validTime(v)) continue
       if(['sleepScore','gutScore'].includes(k)&&validList(v,5)&&v.length<=1) continue
       if(k==='rest'&&(v===''||rested.includes(v))) continue
-      if(/^tags[0-2]$/.test(k)&&validTags(v)) continue
+      if(/^tags[0-4]$/.test(k)&&validTags(v)) continue
       if(!/^[0-6]$/.test(k)||!validList(v,restoredOptions[k].length)) throw Error()
       if(v.length>1&&!(k==='1'||k==='2'&&!v.includes(0)||k==='4'&&!v.includes(3))) throw Error()
     }
@@ -442,13 +488,14 @@ async function installApp() {
   installation()
 }
 function render() {
-  const expanded=view===2?[...document.querySelectorAll('.daily details[open]')].map(el=>el.id):[]
+
   const back=view===2
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?0:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
   app.innerHTML='<header>'+(back?'<button onclick="go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if($('#category')) showOptions()
-  for(const id of expanded) { const el=document.getElementById(id); if(el) el.open=true }
+  syncSetup()
+
   if(view===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
   applyTheme()
   installation()

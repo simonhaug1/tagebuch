@@ -1,23 +1,28 @@
-const kinds=['Gefühle','Aktivitäten','Besondere Ereignisse']
+const kinds=['Gefühle','Aktivitäten','Besondere Ereignisse','Verdauung · Aktivitäten','Verdauung · Ereignisse']
 const presets=[
   ['Glücklich','Gereizt','Traurig','Entspannt','Dankbar','Nervös'],
   ['Sport','Spaziergang','Arbeit','Freunde treffen','Lesen'],
-  ['Geburtstag','Ausflug','Erfolg','Streit']
+  ['Geburtstag','Ausflug','Erfolg','Streit'],
+  ['Sport','Spaziergang','Lange gesessen'],
+  ['Im Restaurant gegessen','Reise','Spät gegessen']
 ]
 const rested=['Erschöpft','Etwas müde','Erholt','Sehr erholt']
 const routineKeys=['bedWeek','wakeWeek','bedEnd','wakeEnd']
 const validTime=t=>typeof t==='string'&&(!t||/^([01]\d|2[0-3]):[0-5]\d$/.test(t))
 const validTags=a=>Array.isArray(a)&&a.every(t=>typeof t==='string'&&t.trim()&&t.length<=60)&&new Set(a.map(optionKey)).size===a.length
-const validLibrary=a=>Array.isArray(a)&&a.length===3&&a.every(validTags)
+const validLibrary=a=>Array.isArray(a)&&[3,5].includes(a.length)&&a.every(validTags)
 const tagKey=i=>'tags'+i
 const tagList=i=>current()[tagKey(i)]||[]
 function tagChoices(i) {
   return [...new Map([...(data.library||presets)[i],...tagList(i)].map(v=>[optionKey(v),v])).values()]
 }
-function moodExtras() {
-  return kinds.map((name,i)=>'<h2>'+name+'</h2><div class="tags">'+tagChoices(i).map((t,j)=>
+function tagFields(indices) {
+  return indices.map(i=>'<h2>'+kinds[i].replace('Verdauung · ','')+'</h2><div class="tags">'+tagChoices(i).map((t,j)=>
     '<button style="--pick:'+palette[i]+'" aria-pressed="'+tagList(i).includes(t)+'" onclick="pickTag('+i+','+j+')">'+esc(t)+'</button>').join('')+
-    '<button class="action" onclick="createTag('+i+',true)">+ Eigene Angabe</button></div>').join('')+
+    '<button class="action" onclick="createTag('+i+',true)">+ Eigene Angabe</button></div>').join('')
+}
+function moodExtras(){
+  return tagFields([0,1,2])+
     '<textarea aria-label="Stimmung ergänzen" placeholder="Was hat deine Stimmung beeinflusst?" rows="2" oninput="current().moodText=this.value">'+esc(current().moodText||'')+'</textarea>'
 }
 function pickTag(i,j) {
@@ -25,9 +30,9 @@ function pickTag(i,j) {
   current()[tagKey(i)]=a.includes(t)?a.filter(x=>x!==t):[...a,t]
   render()
 }
-function manageTags() {
-  return '<p class="sub">Änderungen betreffen die Schnellauswahl. Gespeicherte Tage behalten ihre ursprünglichen Angaben.</p>'+kinds.map((title,i)=>
-    '<h2>'+title+'</h2>'+(data.library||presets)[i].map((t,j)=>
+function manageTags(gut=false) {
+  return '<p class="sub">Änderungen betreffen die Schnellauswahl. Gespeicherte Tage behalten ihre ursprünglichen Angaben.</p>'+(gut?[3,4]:[0,1,2]).map(i=>
+    '<h2>'+kinds[i]+'</h2>'+(data.library||presets)[i].map((t,j)=>
       '<div class="row tagrow"><span>'+esc(t)+'</span><button class="action" onclick="createTag('+i+',false,'+j+')">Ändern</button><button class="danger" onclick="deleteTag('+i+','+j+')">Löschen</button></div>'
     ).join('')+'<button class="action" onclick="createTag('+i+',false)">+ Hinzufügen</button>'
   ).join('')
@@ -45,16 +50,16 @@ function createTag(i,inEntry,j=-1) {
   if(inEntry) {
     current()[tagKey(i)]=[...tagList(i).filter(v=>optionKey(v)!==optionKey(t)),t]
     render()
-  } else $('#tag-editor').innerHTML=manageTags()
+  } else $(i>=3?'#gut-editor':'#tag-editor').innerHTML=manageTags(i>=3)
 }
 function deleteTag(i,j) {
   const library=structuredClone(data.library||presets)
   if(!confirm('„'+library[i][j]+'“ aus der Schnellauswahl löschen?')) return
   library[i].splice(j,1)
-  if(persist({...data,library})) $('#tag-editor').innerHTML=manageTags()
+  if(persist({...data,library})) $(i>=3?'#gut-editor':'#tag-editor').innerHTML=manageTags(i>=3)
 }
 function routineForm() {
-  return '<div id="routine"><h2>Übliche Schlafzeiten</h2><p class="sub">Optional für die Nacht vor dem jeweiligen Aufwachtag.</p>'+
+  return '<div id="routine" onchange="saveRoutine()"><h2>Übliche Schlafzeiten</h2><p class="sub">Optional für die Nacht vor dem jeweiligen Aufwachtag.</p>'+
     ['Montag bis Freitag','Samstag und Sonntag'].map((title,i)=>'<strong>'+title+'</strong><div class="times">'+
       ['Zubettgehen','Aufstehen'].map((label,j)=>{
         const key=routineKeys[i*2+j]
@@ -114,13 +119,12 @@ function sleepFields() {
     '<button aria-pressed="'+!!other+'" style="--pick:#aacdff" onclick="timeMode(&quot;other&quot;)">'+(has?'Andere Zeiten':'Zeiten eintragen')+'</button>'+
     (other||filled?'<button onclick="timeMode(&quot;skip&quot;)">Ohne Zeiten</button>':'')+'</div>'+
     (other?'<div class="times">'+['bed','wake'].map((k,i)=>'<label>'+['Zubettgehen','Aufwachen'][i]+'<input id="'+k+'" type="time" value="'+(e[k]||'')+'" oninput="current().'+k+'=this.value"></label>').join('')+'</div>':'')+
-    '<details><summary>Weitere Angaben zum Schlaf</summary>'+choices(3)+'</details>'
+    '<h2>Schlafqualität</h2>'+choices(3)
 }
 function digestion() {
-  const a=current()[2]||[],yes=!!a.length&&!a.includes(0)||current().digestYes
-  return '<h2>Hattest du Beschwerden?</h2><div class="tags"><button style="--pick:#94e1b4" aria-pressed="'+a.includes(0)+'" onclick="current()[2]=[0];delete current().digestYes;render()">Keine Beschwerden</button>'+
-    '<button style="--pick:#ffd587" aria-pressed="'+!!yes+'" onclick="if(current()[2]?.includes(0))current()[2]=[];current().digestYes=true;render()">Ja, Beschwerden</button></div>'+
-    (yes?'<h2>Welche Beschwerden?</h2>'+choices(2):'')
+  return '<h2>Beschwerden</h2><div class="tags"><button style="--pick:#94e1b4" aria-pressed="'+!!current()[2]?.includes(0)+'" onclick="choose(2,0)">Keine Beschwerden</button>'+
+    choiceButtons(2)+
+    '<button class="action" onclick="newSymptom()">+ Beschwerde</button></div>'+tagFields([3,4])
 }
 function extraSummary(e) {
   return kinds.map((t,i)=>e[tagKey(i)]?.length?'<p>'+t+' · '+esc(e[tagKey(i)].join(', '))+'</p>':'').join('')+
@@ -128,12 +132,53 @@ function extraSummary(e) {
     (e.bed?'<p>Zubettgehen · '+e.bed+'</p>':'')+(e.wake?'<p>Aufwachen · '+e.wake+'</p>':'')
 }
 
-let period=0,anchor=new Date(),analysisTab=0
+let period=0,anchor=new Date(),analysisTab=-1
 function shiftPeriod(n) {
   if(period===0) anchor.setDate(anchor.getDate()+7*n)
   if(period===1) anchor=new Date(anchor.getFullYear(),anchor.getMonth()+n,1)
   if(period===2) anchor=new Date(anchor.getFullYear()+n,0,1)
   render()
+}
+function comparison(buckets,title,days) {
+  const series=focusAreas.map(k=>buckets.map(keys=>{
+    const values=keys.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
+    return values.length?1+values.reduce((sum,x)=>sum+x,0)/values.length:null
+  }))
+  const n=buckets.length
+  const x=i=>25+306*i/(n-1),y=v=>16+(5-v)*39
+  const names=['Mo','Di','Mi','Do','Fr','Sa','So']
+  const tick=i=>period===0?names[i]:period===2?'JFMAMJJASOND'[i]:i%5===0?i+1:''
+  const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M22 '+y(v)+'H335"/><text x="6" y="'+(y(v)+4)+'">'+v+'</text>').join('')
+  const lines=series.map((values,s)=>{
+    let path='',points=''
+    values.forEach((v,i)=>{
+      if(v===null)return
+      const px=x(i),py=y(v)
+      path+=(i&&values[i-1]!==null?'L':'M')+px+' '+py+' '
+      const shape=['<circle r="5" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>','<path d="M0 -4L4 0 0 4 -4 0Z"/>','<circle r="2.3"/>'][s]
+      points+='<g transform="translate('+px+' '+py+')"><title>'+labels[focusAreas[s]]+' · '+buckets[i][0]+' · '+v.toFixed(1)+'</title>'+shape+'</g>'
+    })
+    return '<g class="series s'+s+'" fill="currentColor"><path d="'+path+'" stroke="currentColor" stroke-width="2.3" stroke-dasharray="'+['none','7 4','2 3'][s]+'" fill="none"/>'+points+'</g>'
+  }).join('')
+  const columns=buckets.map((_,i)=>'<text text-anchor="middle" x="'+x(i)+'" y="194">'+tick(i)+'</text>').join('')
+  const totals=focusAreas.map((k,i)=>{
+    const scores=days.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
+    const mean=scores.length?(1+scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1).replace('.',','):'–'
+    return '<div class="s'+i+'"><b>'+labels[k]+'</b><strong>Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small></div>'
+  }).join('')
+  const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+series.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
+  return '<div class="averages">'+totals+'</div><svg class="combined" role="img" aria-label="Stimmung, Schlaf und Verdauung im Vergleich · '+title+'" viewBox="0 0 350 205">'+grid+columns+lines+'</svg>'+
+    '<p class="sub">'+(period===2?'Monatsmittelwerte':'Tageswerte')+' von 1 bis 5. Fehlende Bewertungen bleiben leer.</p>'+
+    '<details><summary>Werte vergleichen</summary><table><thead><tr><th>'+(period===2?'Monat':'Tag')+'</th><th>Stimmung</th><th>Schlaf</th><th>Verdauung</th></tr></thead><tbody>'+table+'</tbody></table></details>'
+}
+
+function missingRatings(days,rows) {
+  const selected=analysisTab===-1?focusAreas:[focusAreas[analysisTab]]
+  const last=Object.keys(data.entries).sort().reverse().find(d=>selected.some(k=>data.entries[d][scoreKeys[k]]?.length))
+  const message=rows.length?'Für die gespeicherten Tage fehlt hier eine Bewertung auf der Skala von 1 bis 5.':'In diesem Zeitraum gibt es noch keine Einträge.'
+  const action=last?'<button class="action" onclick="anchor=new Date(&quot;'+last+'T12:00:00&quot;);render()">Letzte Bewertung · '+last.split('-').reverse().join('.')+'</button>':'<button class="action" onclick="openDay(today())">Heute öffnen</button>'
+  const links=days.filter(d=>data.entries[d]).map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(2)+'</button>').join('')
+  return '<p class="sub">'+message+'</p>'+action+(links?'<h2>Gespeicherte Tage</h2>'+links:'')
 }
 function ratingStats() {
   const y=anchor.getFullYear(),m=anchor.getMonth()
@@ -148,8 +193,9 @@ function ratingStats() {
   const key=scoreKeys[focusAreas[analysisTab]]
   const score=e=>e?.[key]?.length?e[key][0]+1:null
   const mean=a=>{const v=a.map(score).filter(Boolean);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
+  const lastDay=new Date(days[days.length-1]+'T12:00:00')
   const fmtShort=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const title=[fmtShort(start)+(start.getFullYear()!==new Date(end-1).getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(new Date(end-1))+' '+new Date(end-1).getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
+  const title=[fmtShort(start)+(start.getFullYear()!==lastDay.getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(lastDay)+' '+lastDay.getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
   const buckets=period===2?Array.from({length:12},(_,i)=>days.filter(d=>+d.slice(5,7)===i+1)):days.map(d=>[d])
   const chart=buckets.map((keys,i)=>{
     const v=mean(keys.map(d=>data.entries[d]))
@@ -176,9 +222,14 @@ function ratingStats() {
       '<div class="row tagrow"><span>'+esc(c.name)+'</span><strong>'+(i?c.good+' von '+c.n+' · '+Math.round(100*c.good/c.n)+' %':c.n+(c.n===1?' Tag':' Tage'))+'</strong></div>').join('')||'<p class="sub">Keine Angaben im Zeitraum.</p>'
   }
   const average=mean(rows), rated=rows.filter(score).length
-  return '<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
-    '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'+
-    '<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Bewertung erfasst')+'</h2>'+
+  const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
+    '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
+  if(analysisTab===-1) {
+    const any=rows.some(e=>focusAreas.some(k=>e[scoreKeys[k]]?.length))
+    return controls+(any?comparison(buckets,title,days):missingRatings(days,rows))
+  }
+  if(!rated) return controls+missingRatings(days,rows)+(analysisTab===0&&rows.some(e=>e.tags0?.length)?'<h2>Häufigste Gefühle</h2>'+rank(0):'')
+  return controls+'<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Bewertung erfasst')+'</h2>'+
     '<div class="trend">'+chart+'</div><small>'+(period===2?'Monatsmittelwerte':'Tageswerte')+' · 1 sehr schlecht bis 5 sehr gut</small>'+calendar+
     (analysisTab?'':'<h2>Häufigste Gefühle</h2>'+rank(0)+'<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1))
 }
@@ -186,7 +237,7 @@ function stats() {
   const tabs=focusAreas.map(k=>labels[k])
   if(Object.values(data.entries).some(e=>e[1]?.length)) tabs.push('Ernährung und Verdauung')
   if(analysisTab>=tabs.length) analysisTab=0
-  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()">'+
+  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="-1">Alle drei im Vergleich</option>'+
     tabs.map((t,i)=>'<option value="'+i+'" '+(i===analysisTab?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
     (analysisTab===3?foodStats():ratingStats())
 }

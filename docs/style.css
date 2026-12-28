@@ -83,3 +83,9 @@ section .action{display:block;padding:10px 0}
 .a nav{position:sticky;bottom:0;background:var(--bg);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 section:last-of-type{padding-bottom:0}
 section:last-of-type .action{padding-block:8px}
+#new-option{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:10px;padding:12px;min-width:0;flex:1}
+#new-option::placeholder{color:inherit;opacity:.8}
+#option-status:not(:empty){padding:10px 0;font-size:14px}
+#option-status,.check,h2,.sub{overflow-wrap:anywhere}
+.check input{flex:none}
+#option-list{margin-top:10px}

@@ -34,6 +34,8 @@ Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster g
 
 ## Einstellungen
 
+Unter **Eintragsoptionen** kannst du für Ernährung, Verdauung, Schlaf, Bewegung, Stress und Essensmenge eigene Antworten hinzufügen. Wähle zum Beispiel **Ernährung**, gib „Haferflocken“ ein und tippe auf **Hinzufügen**. Entferne das Häkchen, um eine Option für neue Einträge auszublenden. Bereits gespeicherte Antworten bleiben erhalten. Eigene Lebensmittel und Beschwerden stehen auch in der Auswertung zur Auswahl.
+
 - **Darstellung** — Wähle Dunkel, Hell oder System. Im Systemmodus folgt die App der Darstellung deines Geräts.
 - **Backup erstellen** — Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.
 - **Nach Updates suchen** — Speichere offene Einträge vor dem Neustart. Wenn eine neue Version bereitsteht, kannst du sie direkt installieren.

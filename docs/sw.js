@@ -1,5 +1,5 @@
 const prefix = 'tagwerk:' + self.registration.scope + ':'
-const version = prefix + '3'
+const version = prefix + '4'
 const files = ['index.html','app.js','style.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const urls = files.map(path => new URL(path, self.registration.scope).href)
 self.addEventListener('install', event => {

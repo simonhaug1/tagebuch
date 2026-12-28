@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector)
 const app = $('#app')
 const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz']
 const questions = ['Wie war dein Tag?','Was hast du gegessen?','Wie ging es deinem Bauch?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
-const options = [
+const defaults = [
   ['Sehr schlecht','Schlecht','Okay','Gut','Sehr gut'],
   ['Milchprodukte','Weizen','Gemüse','Obst','Kaffee','Süßes'],
   ['Beschwerdefrei','Blähungen','Schmerzen','Durchfall','Verstopfung'],
@@ -25,6 +25,11 @@ try {
   const raw = localStorage.getItem(key)
   if(raw) data = JSON.parse(raw)
 } catch { blocked = true }
+const editable=[1,2,3,4,5,6]
+function optionLists(source) {
+  return defaults.map((list,k)=>list.concat(source.extra?.[k]||[]))
+}
+let options=optionLists(data)
 let drafts = structuredClone(data.entries)
 let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
 let installPrompt, offlineReady = false
@@ -35,6 +40,7 @@ function persist(next) {
     if(blocked) throw Error()
     localStorage.setItem(key,JSON.stringify(next))
     data = next
+    options=optionLists(data)
     return true
   } catch {
     $('#message').textContent = 'Speichern nicht möglich. Prüfe Speicherplatz und Browserberechtigungen.'
@@ -49,12 +55,16 @@ function choose(k,j) {
   const single = ![1,2,4].includes(k) || j===exclusive
   current()[k] = a.includes(j) ? a.filter(x=>x!==j) : single ? [j] : [...a.filter(x=>x!==exclusive),j]
   render()
-  document.getElementById('v'+k+'-'+j).focus({preventScroll:true})
+  document.getElementById('v'+k+'-'+j)?.focus({preventScroll:true})
 }
 function choices(k) {
-  return '<div class="'+(k===0?'choices':'list')+'">'+options[k].map((text,j)=>
-    '<button id="v'+k+'-'+j+'" style="--pick:'+(k===0?colors:palette)[j]+'" aria-label="'+text+'" aria-pressed="'+!!current()[k]?.includes(j)+'" onclick="choose('+k+','+j+')">'+(k===0?face(j):text)+'</button>'
-  ).join('')+'</div>'
+  return '<div class="'+(k===0?'choices':'list')+'">'+options[k].map((text,j)=>{
+    const selected=!!current()[k]?.includes(j)
+    if(!selected && data.hidden?.[k]?.includes(j)) return ''
+    const color=k===0?colors[j]:palette[j%palette.length]
+    return '<button id="v'+k+'-'+j+'" style="--pick:'+color+'" aria-pressed="'+selected+'" onclick="choose('+k+','+j+')"'+
+      (k===0?' aria-label="'+text+'">'+face(j):'>'+esc(text))+'</button>'
+  }).join('')+'</div>'
 }
 let editing=false
 function go(target) {
@@ -83,7 +93,7 @@ function saveEntry() {
   }
 }
 function summary(e) {
-  return [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>options[k][j]).join(', ')+'</p>').join('')+
+  return [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
     (e.note?'<p>'+esc(e.note)+'</p>':'')
 }
 function entryView() {
@@ -129,12 +139,12 @@ function stats() {
     const n=group.filter(([,e])=>e[2].includes(symptom)).length
     return {n,l:group.length,p:group.length?Math.round(n/group.length*100):null}
   })
-  const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+  const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
   const intro='<button onclick="go(1)">Zurück zum Verlauf</button><h1>Auswertung</h1><p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
   if(!rows.length) return intro+'<p>Noch keine vergleichbaren Tage. Erfasse Lebensmittel und Verdauung am selben Tag.</p>'
   const chart='<div class="chart row">'+groups.map(({n,l,p},i)=>'<div style="width:50%"><svg style="width:100%;height:auto" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#e2ecf5" stroke-width="12"/><circle cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 60 60)" fill="none" stroke="'+(i?'#e4913a':'#165cbb')+'" stroke-width="12"/><text x="60" y="67" text-anchor="middle" fill="#142e4b" font-size="22" font-weight="700">'+(p===null?'–':p+' %')+'</text></svg><b>'+(i?'Ohne':'Mit')+'</b><br>'+n+' von '+l+' Tagen</div>').join('')+'</div>'
 
-  return intro+'<h2>'+options[2][symptom]+' nach Lebensmittelauswahl</h2>'+chart+'<p class="sub">„Mit“ bedeutet, dass du '+options[1][food]+' ausgewählt hast. „Ohne“ zählt Tage mit anderen ausgewählten Lebensmitteln ohne diese Auswahl. Nur Tage mit beiden Angaben zählen. Gemeinsames Auftreten belegt keine Ursache.</p>'
+  return intro+'<h2>'+esc(options[2][symptom])+' nach Lebensmittelauswahl</h2>'+chart+'<p class="sub">„Mit“ bedeutet, dass du '+esc(options[1][food])+' ausgewählt hast. „Ohne“ zählt Tage mit anderen ausgewählten Lebensmitteln ohne diese Auswahl. Nur Tage mit beiden Angaben zählen. Gemeinsames Auftreten belegt keine Ursache.</p>'
 }
 function applySettings() {
   const focus=[...document.querySelectorAll('.check input:checked')].map(el=>+el.value)
@@ -154,6 +164,51 @@ systemDark.addEventListener('change',applyTheme)
 function changeTheme(theme) {
   if(persist({...data,theme})) applyTheme()
 }
+const optionKey=text=>text.trim().replace(/\s+/g,' ').normalize().toLocaleLowerCase('de')
+function optionEditor() {
+  return '<details><summary>Eintragsoptionen</summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
+    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+editable.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>'+
+    '<form class="row" onsubmit="event.preventDefault();addOption()"><input id="new-option" aria-label="Neue Option" placeholder="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
+    '<div id="option-status" role="status"></div><div id="option-list"></div></details>'
+}
+function showOptions(message='') {
+  const k=Number($('#category').value)
+  $('#new-option').value=''
+  $('#new-option').placeholder=['','z. B. Haferflocken','z. B. Völlegefühl'][k]||'Neue Option'
+  $('#option-status').textContent=message
+  $('#option-list').innerHTML=options[k].map((name,i)=>{
+    const checked=!data.hidden?.[k]?.includes(i)
+    return '<label class="check"><input type="checkbox" '+(checked?'checked ':'')+(k===2&&i===0?'disabled ':'')+
+      'onchange="toggleOption('+k+','+i+',this)">'+esc(name)+'</label>'
+  }).join('')
+}
+function addOption() {
+  const k=Number($('#category').value)
+  const input=$('#new-option')
+  const text=input.value.trim().replace(/\s+/g,' ')
+  if(!text || options[k].some(v=>optionKey(v)===optionKey(text))) {
+    $('#option-status').textContent=text?'Diese Option gibt es schon. Du kannst sie in der Liste aktivieren.':'Bitte gib einen Namen ein.'
+    return
+  }
+  // Neue Werte immer anhängen. Gespeicherte Einträge referenzieren ihre Position.
+  const extra={...data.extra,[k]:[...(data.extra?.[k]||[]),text]}
+  if(persist({...data,extra})) {
+    showOptions(text+' hinzugefügt.')
+    input.focus()
+  }
+}
+function toggleOption(k,i,box) {
+  const ids=new Set(data.hidden?.[k])
+  if(box.checked) ids.delete(i)
+  else ids.add(i)
+  if(ids.size>=options[k].length) {
+    box.checked=true
+    $('#option-status').textContent='Lass mindestens eine Option aktiv.'
+    return
+  }
+  $('#option-status').textContent=''
+  if(!persist({...data,hidden:{...data.hidden,[k]:[...ids]}})) box.checked=!box.checked
+}
 function settings() {
   const focus='<p class="sub">Was möchtest du täglich festhalten?</p>'+
     labels.slice(0,6).map((name,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,1,2]).includes(i)?'checked':'')+'>'+name+'</label>').join('')+
@@ -163,7 +218,7 @@ function settings() {
   if(!data.focus) return '<h1>Deine Schwerpunkte</h1>'+focus+privacy+restore
   return '<h1>Einstellungen</h1><h2>Darstellung</h2><div class="themes">'+
     ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)">'+name+'</button>').join('')+
-    '</div><details><summary>Fokus ändern</summary>'+focus+'</details>'+
+    '</div><details><summary>Fokus ändern</summary>'+focus+'</details>'+optionEditor()+
     '<section><h2>Backup</h2>'+privacy+'<p class="sub">Das Backup enthält alle gespeicherten Einträge und Einstellungen als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>'+
     '<button class="action" onclick="downloadBackup()">Backup erstellen</button>'+restore+'</section>'+
     '<section><h2>App</h2><small id="connection"></small><br><button class="action" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section>'
@@ -181,15 +236,27 @@ function readBackup(text) {
   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
   const validList=(a,max)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<max)
   if(format!=='Tagwerk-1'||!validList(copy.focus,6)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
+  const extra={},hidden={}
+  for(const k of editable) {
+    const names=copy.extra?.[k]??[]
+    if(!Array.isArray(names)||names.some(v=>typeof v!=='string'||!v.trim()||v.length>50)) throw Error()
+    const all=defaults[k].concat(names)
+    if(new Set(all.map(optionKey)).size!==all.length) throw Error()
+    const ids=copy.hidden?.[k]??[]
+    if(!validList(ids,all.length)||ids.length===all.length||(k===2&&ids.includes(0))) throw Error()
+    extra[k]=names
+    hidden[k]=ids
+  }
+  const restoredOptions=optionLists({extra})
   for(const [d,e] of Object.entries(copy.entries)) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
     for(const [k,v] of Object.entries(e)) {
       if(k==='note'&&typeof v==='string') continue
-      if(!/^[0-6]$/.test(k)||!validList(v,options[k].length)) throw Error()
+      if(!/^[0-6]$/.test(k)||!validList(v,restoredOptions[k].length)) throw Error()
       if(v.length>1&&!(k==='1'||k==='2'&&!v.includes(0)||k==='4'&&!v.includes(3))) throw Error()
     }
   }
-  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark'}
+  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden}
 }
 async function restoreBackup(file) {
   if(!file) return
@@ -198,6 +265,8 @@ async function restoreBackup(file) {
   catch { $('#message').textContent='Ungültiges Backup. Wähle eine Tagwerk-JSON-Datei.';return }
   if(!confirm('Backup mit '+Object.keys(copy.entries).length+' Tagen wiederherstellen? Alle bisherigen Einträge, Entwürfe und Einstellungen werden ersetzt.')) return
   if(!persist(copy)) return
+  food=0
+  symptom=1
   drafts=structuredClone(copy.entries)
   day=today()
   step=0
@@ -252,6 +321,7 @@ function render() {
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?1:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
   app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  if($('#category')) showOptions()
   applyTheme()
   installation()
 }

@@ -110,7 +110,7 @@ function moodStats() {
   const score=e=>e?.[0]?.length?e[0][0]+1:null
   const mean=a=>{const v=a.map(score).filter(Boolean);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
   const fmtShort=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const title=[fmtShort(start)+' – '+fmtShort(new Date(end-1))+' '+new Date(end-1).getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
+  const title=[fmtShort(start)+(start.getFullYear()!==new Date(end-1).getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(new Date(end-1))+' '+new Date(end-1).getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
   const buckets=period===2?Array.from({length:12},(_,i)=>days.filter(d=>+d.slice(5,7)===i+1)):days.map(d=>[d])
   const chart=buckets.map((keys,i)=>{
     const v=mean(keys.map(d=>data.entries[d]))
@@ -136,13 +136,13 @@ function moodStats() {
     return [...counts.values()].sort((a,b)=>(i?b.good/b.n-a.good/a.n:0)||b.n-a.n).map(c=>
       '<div class="row tagrow"><span>'+esc(c.name)+'</span><strong>'+(i?c.good+' von '+c.n+' · '+Math.round(100*c.good/c.n)+' %':c.n+(c.n===1?' Tag':' Tage'))+'</strong></div>').join('')||'<p class="sub">Keine Angaben im Zeitraum.</p>'
   }
-  const average=mean(rows)
+  const average=mean(rows), rated=rows.filter(score).length
   return '<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'+
-    '<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rows.filter(score).length+' Tage':'Noch keine Stimmung erfasst')+'</h2>'+
+    '<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Stimmung erfasst')+'</h2>'+
     '<div class="trend">'+chart+'</div><small>'+(period===2?'Monatsmittelwerte':'Tageswerte')+' · 1 sehr schlecht bis 5 sehr gut</small>'+calendar+
     '<h2>Häufigste Gefühle</h2>'+rank(0)+'<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)
 }
 function stats() {
-  return '<div class="row"><h1>Auswertung</h1><button onclick="go(1)">Verlauf</button></div><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="0">Stimmung</option><option value="1" '+(analysisTab?'selected':'')+'>Ernährung und Verdauung</option></select>'+(analysisTab?foodStats():moodStats())
+  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="0">Stimmung</option><option value="1" '+(analysisTab?'selected':'')+'>Ernährung und Verdauung</option></select>'+(analysisTab?foodStats():moodStats())
 }

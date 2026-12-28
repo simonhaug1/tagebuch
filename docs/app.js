@@ -34,7 +34,12 @@ let drafts = structuredClone(data.entries)
 let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
 let installPrompt, offlineReady = false
 const current = () => drafts[day] ??= {}
-const steps = () => [...[0,3,2,1,4,5].filter(k=>data.focus?.includes(k)),7]
+const focusAreas=[0,3,2]
+function activeFocus() {
+  const selected=focusAreas.filter(k=>data.focus?.includes(k))
+  return selected.length?selected:focusAreas
+}
+const steps=()=>[...activeFocus(),7]
 function persist(next) {
   try {
     if(blocked) throw Error()
@@ -69,7 +74,8 @@ function choices(k) {
 }
 let editing=false
 function go(target) {
-  if(target!==0) editing=false
+  if(target!==2) editing=false
+  if(target===1) { period=0; anchor=new Date(); analysisTab=0 }
   view=target
   render()
   scrollTo(0,0)
@@ -79,7 +85,7 @@ function openDay(value,edit=false) {
   editing=edit
   day=value
   step=0
-  go(0)
+  go(2)
 }
 function dayPicker() {
   const missing=[]
@@ -103,15 +109,51 @@ function openChosenDay() {
   }
   openDay(input.value)
 }
-function dateActions() {
-  return '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">'+icon(0)+' Tag nachtragen</button>'+
-    (view===1||day!==today()?'<button class="action" onclick="openDay(today())">Heute</button>':'')+'</div>'+dayPicker()
+function selectDate(value) {
+  if(!value||value>today()) return
+  day=value
+  step=0
+  render()
+}
+function moveMonth(delta) {
+  const d=new Date(day+'T12:00:00')
+  d.setMonth(d.getMonth()+delta,1)
+  const key=dateKey(d)
+  if(key<=today()) selectDate(key.slice(0,7)===today().slice(0,7)?today():key)
+}
+function monthView() {
+  const now=today(), selected=new Date(day+'T12:00:00')
+  const y=selected.getFullYear(),m=selected.getMonth()
+  const count=new Date(y,m+1,0).getDate()
+  const offset=(new Date(y,m,1).getDay()+6)%7
+  const title=selected.toLocaleDateString('de-DE',{month:'long',year:'numeric'})
+  const dates=Array.from({length:count},(_,i)=>dateKey(new Date(y,m,i+1,12)))
+  const done=dates.filter(d=>data.entries[d]).length
+  const grid=dates.map((d,i)=>{
+    const saved=!!data.entries[d],future=d>now
+    const status=saved?'eingetragen':future?'zukünftig':'offen'
+    return '<button class="'+(saved?'done':future?'future':'empty')+'" '+
+      (d===now?'aria-current="date" ':'')+(future?'disabled ':'')+
+      'aria-pressed="'+(d===day)+'" aria-label="'+fmt(d)+', '+status+'" onclick="selectDate(&quot;'+d+'&quot;)">'+
+      (i+1)+(saved?icon(6):'')+'</button>'
+  }).join('')
+  const saved=data.entries[day],isToday=day===now
+  const button=saved?'Eintrag ansehen':isToday?'Heute eintragen':'Eintrag nachtragen'
+  return '<div class="row month-head"><button aria-label="Voriger Monat" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
+    '<h1>'+title+'</h1><button aria-label="Nächster Monat" '+(day.slice(0,7)===now.slice(0,7)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
+    '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
+    '<span></span>'.repeat(offset)+grid+'</div>'+
+    '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
+    '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
+    '<button class="cta" onclick="openDay(day)">'+icon(saved?0:4)+' '+button+'</button></div>'+
+    '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
+    (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
 }
 function saveEntry() {
   const entry=structuredClone(current())
   if(entry.digestYes&&!entry[2]?.length&&steps().includes(2)) {
     step=steps().indexOf(2)
-    go(0)
+    go(2)
     $('#message').textContent='Wähle mindestens eine Beschwerde.'
     return
   }
@@ -122,7 +164,7 @@ function saveEntry() {
   }
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
     step=0
-    go(1)
+    go(0)
     $('#message').textContent='Tag gespeichert.'
   }
 }
@@ -136,7 +178,7 @@ function entryView() {
     const title=day===today()?'Heute schon eingetragen':'Tag bereits eingetragen'
     return '<div class="sky saved"><small>'+fmt(day)+'</small><h1>'+icon(6)+' '+title+'</h1></div>'+
       '<article class="entry">'+summary(saved)+'</article>'+
-      '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button>'
+      '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button><button class="danger" onclick="removeDay(day)">Eintrag löschen</button>'
   }
   const k=steps()[step], mood=current()[0]?.[0]
   app.style.setProperty('--pick',colors[mood]||'#f6f5f3')
@@ -155,22 +197,13 @@ function nextStep() {
     return
   }
   step++
-  go(0)
+  go(2)
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return
   const entries={...data.entries}
   delete entries[d]
-  if(persist({...data,entries})) { delete drafts[d]; render() }
-}
-function historyView() {
-  const dates=Object.keys(data.entries).sort().reverse()
-  return '<div class="row"><h1>Verlauf</h1><button class="action" onclick="go(2)">Auswertung</button></div>'+
-    (dates.length?dates.map(d=>{
-      const e=data.entries[d]
-      return '<article class="entry"><div class="row"><strong>'+fmt(d)+'</strong>'+(e[0]?.length?face(e[0][0]):'')+'</div>'+
-        summary(e)+'<div class="row"><button onclick="openDay(&quot;'+d+'&quot;,true)">Bearbeiten</button><button class="danger" onclick="removeDay(&quot;'+d+'&quot;)">Löschen</button></div></article>'
-    }).join(''):'<p>Noch keine gespeicherten Tage.</p>')
+  if(persist({...data,entries})) { delete drafts[d]; go(0) }
 }
 function foodStats() {
   const start=new Date()
@@ -209,8 +242,8 @@ function changeTheme(theme) {
 }
 const optionKey=text=>text.trim().replace(/\s+/g,' ').normalize().toLocaleLowerCase('de')
 function optionEditor() {
-  return '<details><summary>Eintragsoptionen<small>Lebensmittel, Beschwerden und mehr anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
-    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+editable.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>'+
+  return '<details><summary>Eintragsoptionen<small>Schlaf und Beschwerden anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
+    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+[3,2].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>'+
     '<form class="row" onsubmit="event.preventDefault();addOption()"><input id="new-option" aria-label="Neue Option" placeholder="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
     '<div id="option-status" role="status"></div><div id="option-list"></div></details>'
 }
@@ -254,7 +287,7 @@ function toggleOption(k,i,box) {
 }
 function settings() {
   const focus='<p class="sub">Was möchtest du täglich festhalten?</p>'+
-    [0,3,2,1,4,5].map(i=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,3,2]).includes(i)?'checked':'')+'>'+labels[i]+'</label>').join('')+routineForm()+
+    focusAreas.map(i=>'<label class="check"><input type="checkbox" value="'+i+'" '+(activeFocus().includes(i)?'checked':'')+'>'+labels[i]+'</label>').join('')+routineForm()+
     '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'
   const restore='<button class="action" onclick="document.getElementById(&quot;backup&quot;).click()">Backup wiederherstellen</button><input hidden id="backup" type="file" accept=".json,application/json" onchange="restoreBackup(this.files[0]);this.value=null">'
   const privacy='<p class="sub">Deine Einträge bleiben in diesem Browserprofil. Beim Löschen der Websitedaten gehen sie verloren.</p>'
@@ -264,7 +297,7 @@ function settings() {
   return '<h1>Einstellungen</h1><div class="prefs"><section><h2>Darstellung</h2><div class="themes">'+
     ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+name+'</button>').join('')+
     '</div></section><section><h2>Tagebuch</h2>'+
-    '<details><summary>Fokus ändern<small>'+data.focus.map(i=>labels[i]).join(' · ')+' · Schlafzeiten</small></summary>'+focus+'</details>'+
+    '<details><summary>Fokus ändern<small>'+activeFocus().map(i=>labels[i]).join(' · ')+' · Schlafzeiten</small></summary>'+focus+'</details>'+
     '<details><summary>Stimmung · Schnellauswahl<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+optionEditor()+'</section>'+
     '<section><h2>Daten &amp; Backup</h2><p class="sub">'+count+(count===1?' Eintrag':' Einträge')+' · Nur in diesem Browserprofil</p>'+
     '<small id="last-export">'+exportStatus()+'</small>'+
@@ -367,7 +400,7 @@ async function restoreBackup(file) {
   drafts=structuredClone(copy.entries)
   day=today()
   step=0
-  go(1)
+  go(0)
   $('#message').textContent='Backup wiederhergestellt.'
 }
 async function checkUpdate(button) {
@@ -414,16 +447,12 @@ async function installApp() {
   installation()
 }
 function render() {
-  const back=view===0&&step>0&&(!data.entries[day]||editing)
+  const back=view===2
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
-  const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?1:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
-  app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
-  if(data.focus&&(view===1||view===0&&(!step||!editing&&data.entries[day]))) {
-    if(view===1) $('main .row').insertAdjacentHTML('afterend',dateActions())
-    else $('main').insertAdjacentHTML('afterbegin',dateActions())
-  }
+  const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?0:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
+  app.innerHTML='<header>'+(back?'<button onclick="if(step>0){step--;go(2)}else go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if($('#category')) showOptions()
-  if(view===0&&step===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
+  if(view===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
   applyTheme()
   installation()
 }

@@ -2,27 +2,26 @@
 
 [**Tagebuch öffnen**](https://simonhaug1.github.io/tagebuch/)
 
-Tagwerk ist ein persönliches Tagebuch für Stimmung, Ernährung und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. In der Auswertung kannst du nach Mustern zwischen Lebensmitteln und Beschwerden suchen.
+Tagwerk ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf siehst du deine Stimmung über die Zeit.
 
 Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installieren und funktioniert auch offline. Du brauchst kein Konto.
 
 ## Dein erster Eintrag
 
-1. Wähle unter **Einstellungen → Fokus ändern** deine Schwerpunkte aus. Neben Stimmung, Ernährung und Verdauung stehen Schlaf, Bewegung und Stress zur Auswahl.
-2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über **Tag nachtragen** unter **Eintrag** oder **Verlauf** siehst du fehlende Einträge der vergangenen sieben Tage. Für ältere Tage wählst du das Datum selbst aus. Bereits gespeicherte Tage öffnen sich zunächst als Übersicht.
-3. Ergänze bei Bedarf eine Notiz und tippe auf **Tag speichern**. Im **Verlauf** kannst du gespeicherte Tage ansehen, bearbeiten oder löschen.
-
+1. Wähle unter **Einstellungen → Fokus ändern** aus, ob du Stimmung, Schlaf und Verdauung festhalten möchtest.
+2. Unter **Eintrag** ist heute gelb markiert. Mint mit Häkchen bedeutet gespeichert, Grau bedeutet offen. Wähle einen Tag und dann den Button unter dem Kalender. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
+3. Gehe mit **Weiter** durch die Fragen und tippe auf **Tag speichern**. Gespeicherte Tage kannst du über **Eintrag ansehen** bearbeiten oder löschen.
 ## Stimmung, Schlaf und Verdauung
 
 - **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Stimmung · Schnellauswahl** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
 - **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für Wochentage und Wochenenden kannst du bei der Einrichtung oder unter **Einstellungen → Fokus ändern** hinterlegen. Der Aufwachtag bestimmt den Vorschlag. Übernimm ihn bei Bedarf oder trage abweichende Zeiten ein.
 - **Verdauung** — Wähle „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
 
-Unter **Verlauf → Auswertung → Stimmung** kannst du durch Wochen, Monate und Jahre blättern. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Im farbigen Kalender öffnet ein Tipp den jeweiligen Tag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
+**Verlauf** öffnet die aktuelle Woche. Hier kannst du durch Wochen, Monate und Jahre blättern. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Im farbigen Kalender öffnet ein Tipp den jeweiligen Tag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
 
 ## Ernährung und Verdauung vergleichen
 
-Wähle unter **Verlauf → Auswertung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
+Für frühere Einträge mit Ernährungsangaben bleibt der Vergleich verfügbar. Wähle unter **Verlauf → Ernährung und Verdauung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
 
 | Gruppe | Welche Tage zählen? |
 | --- | --- |
@@ -42,7 +41,7 @@ Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster g
 
 ## Einstellungen
 
-Unter **Eintragsoptionen** kannst du für Ernährung, Verdauung, Schlaf, Bewegung, Stress und Essensmenge eigene Antworten hinzufügen. Wähle zum Beispiel **Ernährung**, gib „Haferflocken“ ein und tippe auf **Hinzufügen**. Entferne das Häkchen, um eine Option für neue Einträge auszublenden. Bereits gespeicherte Antworten bleiben erhalten. Eigene Lebensmittel und Beschwerden stehen auch in der Auswertung zur Auswahl.
+Unter **Eintragsoptionen** kannst du eigene Antworten für Schlaf und Verdauung hinzufügen oder ausblenden. Frühere Einträge bleiben erhalten.
 
 - **Darstellung** — Wähle Dunkel, Hell oder System. Im Systemmodus folgt die App der Darstellung deines Geräts.
 - **Daten & Backup** — Wähle JSON zur Wiederherstellung oder CSV zur Auswertung in Excel. Die abschaltbare monatliche Erinnerung bezieht sich auf den Start des JSON-Exports. Prüfe anschließend, ob die Datei gespeichert wurde. Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.

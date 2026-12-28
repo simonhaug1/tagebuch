@@ -56,13 +56,16 @@ function choices(k) {
     '<button id="v'+k+'-'+j+'" style="--pick:'+(k===0?colors:palette)[j]+'" aria-label="'+text+'" aria-pressed="'+!!current()[k]?.includes(j)+'" onclick="choose('+k+','+j+')">'+(k===0?face(j):text)+'</button>'
   ).join('')+'</div>'
 }
+let editing=false
 function go(target) {
+  if(target!==0) editing=false
   view=target
   render()
   scrollTo(0,0)
 }
-function openDay(value) {
+function openDay(value,edit=false) {
   if(!value || value>today()) return
+  editing=edit
   day=value
   step=0
   go(0)
@@ -79,13 +82,24 @@ function saveEntry() {
     $('#message').textContent='Tag gespeichert.'
   }
 }
+function summary(e) {
+  return [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>options[k][j]).join(', ')+'</p>').join('')+
+    (e.note?'<p>'+esc(e.note)+'</p>':'')
+}
 function entryView() {
+  const saved=data.entries[day]
+  if(saved && !editing) {
+    const title=day===today()?'Heute schon eingetragen':'Tag bereits eingetragen'
+    return '<div class="sky saved"><small>'+fmt(day)+'</small><h1>'+icon(6)+' '+title+'</h1></div>'+
+      '<article class="entry">'+summary(saved)+'</article>'+
+      '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button>'
+  }
   const k=steps()[step], mood=current()[0]?.[0]
   app.style.setProperty('--pick',colors[mood]||'#f6f5f3')
   let html='<div class="sky"><div class="steps" aria-label="Schritt '+(step+1)+' von '+steps().length+'">'+steps().map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div><small>'+fmt(day)+'</small><h1>'+questions[k]+'</h1>'
   if(k===0) html+='<div class="sun">'+face(mood??3)+'</div><h2>'+(options[0][mood]||'Wähle deine Stimmung')+'</h2>'
   html+='</div>'
-  if(k===7) return html+'<textarea aria-label="Notiz" rows="6" placeholder="Deine Notiz (optional)" oninput="current().note=this.value">'+esc(current().note||'')+'</textarea><button class="cta" onclick="saveEntry()">'+icon(6)+' Tag speichern</button>'
+  if(k===7) return html+'<textarea aria-label="Notiz" rows="6" placeholder="Deine Notiz (optional)" oninput="current().note=this.value">'+esc(current().note||'')+'</textarea><button class="cta" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button>'
   html+=choices(k)
   if(k===0) html+='<div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'
   if(k===1) html+='<h2>Essensmenge</h2>'+choices(6)
@@ -103,8 +117,7 @@ function historyView() {
     (dates.length?dates.map(d=>{
       const e=data.entries[d]
       return '<article class="entry"><div class="row"><strong>'+fmt(d)+'</strong>'+(e[0]?.length?face(e[0][0]):'')+'</div>'+
-        [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>options[k][j]).join(', ')+'</p>').join('')+
-        '<p>'+esc(e.note||'')+'</p><div class="row"><button onclick="openDay(&quot;'+d+'&quot;)">Bearbeiten</button><button class="danger" onclick="removeDay(&quot;'+d+'&quot;)">Löschen</button></div></article>'
+        summary(e)+'<div class="row"><button onclick="openDay(&quot;'+d+'&quot;,true)">Bearbeiten</button><button class="danger" onclick="removeDay(&quot;'+d+'&quot;)">Löschen</button></div></article>'
     }).join(''):'<p>Noch keine gespeicherten Tage.</p>')
 }
 function stats() {
@@ -148,7 +161,7 @@ async function installApp() {
   installation()
 }
 function render() {
-  const back=view===0&&step>0
+  const back=view===0&&step>0&&(!data.entries[day]||editing)
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Auswertung','Fokus'].map((name,i)=>'<button aria-current="'+(view===i)+'" onclick="go('+i+')">'+icon([0,7,1,8][i])+name+'</button>').join('')
   app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')

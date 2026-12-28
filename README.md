@@ -1,21 +1,55 @@
 # Tagwerk
 
-[Tagwerk öffnen](https://simonhaug1.github.io/tagebuch/) · Die installierbare App liegt vollständig in `docs/`.
+[**Tagebuch öffnen**](https://simonhaug1.github.io/tagebuch/)
 
-## Lokal starten
+Tagwerk ist ein persönliches Tagebuch für Stimmung, Ernährung und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. In der Auswertung kannst du nach Mustern zwischen Lebensmitteln und Beschwerden suchen.
 
-Im Projektordner ausführen und anschließend http://127.0.0.1:8175/ öffnen.
+Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installieren und funktioniert auch offline. Du brauchst kein Konto.
 
-```powershell
+## Dein erster Eintrag
+
+1. Wähle unter **Fokus** deine Schwerpunkte aus. Neben Stimmung, Ernährung und Verdauung stehen Schlaf, Bewegung und Stress zur Auswahl.
+2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über das Datum oben kannst du auch einen früheren Tag nachtragen.
+3. Ergänze bei Bedarf eine Notiz und tippe auf **Tag speichern**. Im **Verlauf** kannst du gespeicherte Tage ansehen, bearbeiten oder löschen.
+
+## Die Auswertung lesen
+
+Wähle unter **Auswertung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
+
+| Gruppe | Welche Tage zählen? |
+| --- | --- |
+| **Mit** | Du hast Milchprodukte ausgewählt. |
+| **Ohne** | Du hast andere Lebensmittel ausgewählt und Milchprodukte nicht angekreuzt. |
+
+Tagwerk berücksichtigt die letzten **14 Tage** einschließlich heute. Nur Tage mit Angaben zu Lebensmitteln und Verdauung zählen. Wenn du keine Beschwerden hattest, wähle **Beschwerdefrei**. Eine leere Auswahl lässt den Tag aus dem Vergleich heraus.
+
+Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster geben, aber keine Unverträglichkeit nachweisen.
+
+## Installieren und offline nutzen
+
+Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Fokus** die Meldung **Offline verfügbar** erscheint, kannst du die App auch ohne Netz öffnen.
+
+- **Android und Desktop** — Wähle unter **Fokus** die Schaltfläche **Tagwerk installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
+- **iPhone und iPad** — Öffne die App in Safari und wähle **Teilen → Zum Home-Bildschirm**.
+
+## Wo bleiben meine Daten?
+
+Tagwerk speichert deine Einträge und Schwerpunkte im lokalen Browserspeicher (`localStorage`). Die App überträgt deine Einträge weder an GitHub noch an einen eigenen Server. Sie synchronisiert sie auch nicht zwischen Geräten oder Browserprofilen.
+
+**Wenn du die Websitedaten löschst, gehen deine Einträge verloren.** Es gibt keine automatische Sicherung und keine zusätzliche Verschlüsselung durch die App. Wer Zugriff auf dein Browserprofil hat, kann die Einträge lesen.
+
+## Lokal entwickeln
+
+Die App besteht aus HTML, CSS und JavaScript. Ein Build-Schritt ist nicht erforderlich. Starte mit Python 3 im Stammverzeichnis des Projekts einen lokalen Webserver.
+
+```sh
 python -m http.server 8175 --bind 127.0.0.1 --directory docs
 ```
 
-Unter Fokus auf „Offline verfügbar“ warten. Dort die Installation starten, wenn der Browser sie anbietet.
+Öffne anschließend [die lokale App](http://127.0.0.1:8175/). Die lokale und die veröffentlichte Version verwenden getrennte Datenspeicher.
 
-## GitHub Pages
+### Veröffentlichung
 
-Im gewünschten Repository den Ordner docs veröffentlichen. Als Pages-Quelle den Branch mit der App und den Ordner /docs wählen. Die App verwendet relative Pfade. Für Updates die Versionsnummer in docs/sw.js erhöhen und alle offenen App-Fenster nach dem Laden der neuen Version schließen.
+GitHub Pages veröffentlicht den Ordner [`docs/`](docs/) aus dem Branch `main`. Bei Änderungen an der App erhöhe die Cache-Version in [`docs/sw.js`](docs/sw.js). Ergänze neue Dateien, die offline verfügbar sein sollen, in der Liste `files`.
 
-## Daten
-
-Einträge bleiben im lokalen Browserprofil. Andere Adressen, Ports und Geräte haben getrennte Daten. Es gibt keine Cloud-Sicherung und keine zusätzliche Verschlüsselung. Die Mockup-Daten werden nicht importiert. Nur mit „Tag speichern“ bestätigte Einträge bleiben nach dem Neuladen erhalten.
+Lade die veröffentlichte App einmal online, schließe alle offenen Tagwerk-Fenster und -Tabs und öffne die App erneut, damit der neue Service Worker übernehmen kann.

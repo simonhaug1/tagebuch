@@ -1,0 +1,162 @@
+'use strict'
+const $ = selector => document.querySelector(selector)
+const app = $('#app')
+const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz']
+const questions = ['Wie war dein Tag?','Was hast du gegessen?','Wie ging es deinem Bauch?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
+const options = [
+  ['Sehr schlecht','Schlecht','Okay','Gut','Sehr gut'],
+  ['Milchprodukte','Weizen','Gemüse','Obst','Kaffee','Süßes'],
+  ['Beschwerdefrei','Blähungen','Schmerzen','Durchfall','Verstopfung'],
+  ['Unruhig','Mittel','Erholsam'],
+  ['Spaziergang','Radfahren','Sport','Ruhetag'],
+  ['Wenig','Mittel','Viel'],
+  ['Zu wenig','Genau richtig','Zu viel']
+]
+const colors = ['#ff9282','#ffb779','#ffdc79','#ffce55','#8bdfbb']
+const palette = ['#95d5ff','#ffd587','#94e1b4','#ffaaa1','#c6b3ff','#ffb8d8']
+const dateKey = date => date.toLocaleDateString('sv-SE')
+const today = () => dateKey(new Date())
+const fmt = day => new Date(day+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const key = 'tagwerk-v1:' + location.pathname.replace(/index\.html$/, '')
+let data = {focus:null,entries:{}}
+let blocked = false
+try {
+  const raw = localStorage.getItem(key)
+  if(raw) data = JSON.parse(raw)
+} catch { blocked = true }
+const drafts = structuredClone(data.entries)
+let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
+let installPrompt, offlineReady = false
+const current = () => drafts[day] ??= {}
+const steps = () => [...(data.focus || []),7]
+function persist(next) {
+  try {
+    if(blocked) throw Error()
+    localStorage.setItem(key,JSON.stringify(next))
+    data = next
+    return true
+  } catch {
+    $('#message').textContent = 'Speichern nicht möglich. Prüfe Speicherplatz und Browserberechtigungen.'
+    return false
+  }
+}
+const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+['M4 4h16v17H4zM8 2v5m8-5v5M4 10h16','M4 20v-7m8 7V4m8 16V9','M5 12h14m-6-6 6 6-6 6','M5 12h14m-8-6-6 6 6 6','M5 12h14M12 5v14','M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4','M4 12l5 5L20 6','M4 7h16M4 12h16M4 17h16','M3 7h18M3 17h18M7 4v6M16 14v6'][n]+'"/></svg>'
+function face(i){return '<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="77" fill="'+colors[i]+'"/><g stroke="#182e47" stroke-width="6" fill="none" stroke-linecap="round"><path d="'+(i>2?'M42 72q10-19 20 0m36 0q10-19 20 0':'M52 63v10m56-10v10')+'"/><path d="'+['M52 113q28-37 56 0','M61 106q19-18 38 0','M62 102h36','M52 96q28 39 56 0','M50 93h60q-30 55-60 0Z'][i]+'" fill="'+(i===4?'#182e47':'none')+'"/></g><g fill="#f37866" opacity=".55"><ellipse cx="35" cy="89" rx="12" ry="7"/><ellipse cx="125" cy="89" rx="12" ry="7"/></g></svg>'}
+function choose(k,j) {
+  const a = current()[k] || []
+  const exclusive = k===2 ? 0 : k===4 ? 3 : -1
+  const single = ![1,2,4].includes(k) || j===exclusive
+  current()[k] = a.includes(j) ? a.filter(x=>x!==j) : single ? [j] : [...a.filter(x=>x!==exclusive),j]
+  render()
+  document.getElementById('v'+k+'-'+j).focus({preventScroll:true})
+}
+function choices(k) {
+  return '<div class="'+(k===0?'choices':'list')+'">'+options[k].map((text,j)=>
+    '<button id="v'+k+'-'+j+'" style="--pick:'+(k===0?colors:palette)[j]+'" aria-label="'+text+'" aria-pressed="'+!!current()[k]?.includes(j)+'" onclick="choose('+k+','+j+')">'+(k===0?face(j):text)+'</button>'
+  ).join('')+'</div>'
+}
+function go(target) {
+  view=target
+  render()
+  scrollTo(0,0)
+}
+function openDay(value) {
+  if(!value || value>today()) return
+  day=value
+  step=0
+  go(0)
+}
+function saveEntry() {
+  const entry=structuredClone(current())
+  if(!Object.values(entry).some(v=>typeof v==='string'?v.trim():v.length)) {
+    $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'
+    return
+  }
+  if(persist({...data,entries:{...data.entries,[day]:entry}})) {
+    step=0
+    go(1)
+    $('#message').textContent='Tag gespeichert.'
+  }
+}
+function entryView() {
+  const k=steps()[step], mood=current()[0]?.[0]
+  app.style.setProperty('--pick',colors[mood]||'#f6f5f3')
+  let html='<div class="sky"><div class="steps" aria-label="Schritt '+(step+1)+' von '+steps().length+'">'+steps().map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('')+'</div><small>'+fmt(day)+'</small><h1>'+questions[k]+'</h1>'
+  if(k===0) html+='<div class="sun">'+face(mood??3)+'</div><h2>'+(options[0][mood]||'Wähle deine Stimmung')+'</h2>'
+  html+='</div>'
+  if(k===7) return html+'<textarea aria-label="Notiz" rows="6" placeholder="Deine Notiz (optional)" oninput="current().note=this.value">'+esc(current().note||'')+'</textarea><button class="cta" onclick="saveEntry()">'+icon(6)+' Tag speichern</button>'
+  html+=choices(k)
+  if(k===0) html+='<div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'
+  if(k===1) html+='<h2>Essensmenge</h2>'+choices(6)
+  return html+'<button class="cta" onclick="step++;go(0)">Weiter '+icon(2)+'</button>'
+}
+function removeDay(d) {
+  if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return
+  const entries={...data.entries}
+  delete entries[d]
+  if(persist({...data,entries})) { delete drafts[d]; render() }
+}
+function historyView() {
+  const dates=Object.keys(data.entries).sort().reverse()
+  return '<div class="row"><h1>Verlauf</h1><button class="action" onclick="openDay(today())">Heute</button></div>'+
+    (dates.length?dates.map(d=>{
+      const e=data.entries[d]
+      return '<article class="entry"><div class="row"><strong>'+fmt(d)+'</strong>'+(e[0]?.length?face(e[0][0]):'')+'</div>'+
+        [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>options[k][j]).join(', ')+'</p>').join('')+
+        '<p>'+esc(e.note||'')+'</p><div class="row"><button onclick="openDay(&quot;'+d+'&quot;)">Bearbeiten</button><button class="danger" onclick="removeDay(&quot;'+d+'&quot;)">Löschen</button></div></article>'
+    }).join(''):'<p>Noch keine gespeicherten Tage.</p>')
+}
+function stats() {
+  const start=new Date()
+  start.setDate(start.getDate()-13)
+  const rows=Object.entries(data.entries).filter(([d,e])=>d>=dateKey(start)&&d<=today()&&e[1]?.length&&e[2]?.length)
+  const groups=[true,false].map(flag=>{
+    const group=rows.filter(([,e])=>e[1].includes(food)===flag)
+    const n=group.filter(([,e])=>e[2].includes(symptom)).length
+    return {n,l:group.length,p:group.length?Math.round(n/group.length*100):null}
+  })
+  const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+  const intro='<h1>Auswertung</h1><p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
+  if(!rows.length) return intro+'<p>Noch keine vergleichbaren Tage. Erfasse Lebensmittel und Verdauung am selben Tag.</p>'
+  const chart='<div class="chart row">'+groups.map(({n,l,p},i)=>'<div style="width:50%"><svg style="width:100%;height:auto" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#e2ecf5" stroke-width="12"/><circle cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 60 60)" fill="none" stroke="'+(i?'#e4913a':'#165cbb')+'" stroke-width="12"/><text x="60" y="67" text-anchor="middle" fill="#142e4b" font-size="22" font-weight="700">'+(p===null?'–':p+' %')+'</text></svg><b>'+(i?'Ohne':'Mit')+'</b><br>'+n+' von '+l+' Tagen</div>').join('')+'</div>'
+
+  return intro+'<h2>'+options[2][symptom]+' nach Lebensmittelauswahl</h2>'+chart+'<p class="sub">„Mit“ bedeutet, dass du '+options[1][food]+' ausgewählt hast. „Ohne“ zählt Tage mit anderen ausgewählten Lebensmitteln ohne diese Auswahl. Nur Tage mit beiden Angaben zählen. Gemeinsames Auftreten belegt keine Ursache.</p>'
+}
+function applySettings() {
+  const focus=[...document.querySelectorAll('.check input:checked')].map(el=>+el.value)
+  if(!focus.length) { $('#message').textContent='Wähle mindestens einen Bereich.';return }
+  if(persist({...data,focus})) {step=0;go(0)}
+}
+function settings() {
+  return '<h1>Deine Schwerpunkte</h1><p class="sub">Was möchtest du täglich festhalten? Du kannst die Auswahl später ändern.</p>'+
+    labels.slice(0,6).map((name,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,1,2]).includes(i)?'checked':'')+'>'+name+'</label>').join('')+
+    '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'+
+    '<p class="sub">Einträge bleiben in diesem Browserprofil. Wenn du die Websitedaten löschst, gehen sie verloren. Es gibt keine Synchronisierung.</p>'+
+    '<small id="connection"></small><div id="install"></div>'
+}
+function installation() {
+  if(!$('#install')) return
+  $('#connection').textContent=offlineReady?'Offline verfügbar.':'Offline-Modus noch nicht bereit.'
+  $('#install').innerHTML=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':installPrompt?'<button class="action" onclick="installApp()">Tagwerk installieren</button>':'<p class="sub">'+(location.protocol==='file:'?'Zum Installieren über HTTPS oder localhost öffnen.':'Falls verfügbar, im Browsermenü „App installieren“ wählen. Auf dem iPhone in Safari über „Teilen“ zum Home-Bildschirm hinzufügen.')+'</p>'
+}
+async function installApp() {
+  if(!installPrompt) return
+  const prompt=installPrompt
+  installPrompt=null
+  await prompt.prompt()
+  installation()
+}
+function render() {
+  const back=view===0&&step>0
+  const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
+  const nav=['Eintrag','Verlauf','Auswertung','Fokus'].map((name,i)=>'<button aria-current="'+(view===i)+'" onclick="go('+i+')">'+icon([0,7,1,8][i])+name+'</button>').join('')
+  app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  installation()
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installation()})
+window.addEventListener('appinstalled',()=>{installPrompt=null;installation()})
+if('serviceWorker' in navigator && location.protocol!=='file:') {
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;installation()}).catch(console.error)
+}
+render()

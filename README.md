@@ -12,7 +12,15 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über das Datum oben kannst du auch einen früheren Tag nachtragen.
 3. Ergänze bei Bedarf eine Notiz und tippe auf **Tag speichern**. Im **Verlauf** kannst du gespeicherte Tage ansehen, bearbeiten oder löschen.
 
-## Die Auswertung lesen
+## Stimmung, Schlaf und Verdauung
+
+- **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Stimmung · Schnellauswahl** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
+- **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für Wochentage und Wochenenden kannst du bei der Einrichtung oder unter **Einstellungen → Fokus ändern** hinterlegen. Der Aufwachtag bestimmt den Vorschlag. Übernimm ihn bei Bedarf oder trage abweichende Zeiten ein.
+- **Verdauung** — Wähle „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
+
+Unter **Verlauf → Auswertung → Stimmung** kannst du durch Wochen, Monate und Jahre blättern. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Im farbigen Kalender öffnet ein Tipp den jeweiligen Tag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
+
+## Ernährung und Verdauung vergleichen
 
 Wähle unter **Verlauf → Auswertung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
 
@@ -21,7 +29,7 @@ Wähle unter **Verlauf → Auswertung** ein Lebensmittel und eine Beobachtung zu
 | **Mit** | Du hast Milchprodukte ausgewählt. |
 | **Ohne** | Du hast andere Lebensmittel ausgewählt und Milchprodukte nicht angekreuzt. |
 
-Tagwerk berücksichtigt die letzten **14 Tage** einschließlich heute. Nur Tage mit Angaben zu Lebensmitteln und Verdauung zählen. Wenn du keine Beschwerden hattest, wähle **Beschwerdefrei**. Eine leere Auswahl lässt den Tag aus dem Vergleich heraus.
+Tagwerk berücksichtigt die letzten **14 Tage** einschließlich heute. Nur Tage mit Angaben zu Lebensmitteln und Verdauung zählen. Wenn du keine Beschwerden hattest, wähle **Keine Beschwerden**. Eine leere Auswahl lässt den Tag aus dem Vergleich heraus.
 
 Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster geben, aber keine Unverträglichkeit nachweisen.
 

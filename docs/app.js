@@ -2,7 +2,7 @@
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
 const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz']
-const questions = ['Wie war dein Tag?','Was hast du gegessen?','Wie ging es deinem Bauch?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
+const questions = ['Wie war dein Tag?','Was hast du gegessen?','Hattest du Verdauungsbeschwerden?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
 const defaults = [
   ['Sehr schlecht','Schlecht','Okay','Gut','Sehr gut'],
   ['Milchprodukte','Weizen','Gemüse','Obst','Kaffee','Süßes'],
@@ -34,7 +34,7 @@ let drafts = structuredClone(data.entries)
 let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
 let installPrompt, offlineReady = false
 const current = () => drafts[day] ??= {}
-const steps = () => [...(data.focus || []),7]
+const steps = () => [...[0,3,2,1,4,5].filter(k=>data.focus?.includes(k)),7]
 function persist(next) {
   try {
     if(blocked) throw Error()
@@ -59,6 +59,7 @@ function choose(k,j) {
 }
 function choices(k) {
   return '<div class="'+(k===0?'choices':'list')+'">'+options[k].map((text,j)=>{
+    if(k===2&&j===0) return ''
     const selected=!!current()[k]?.includes(j)
     if(!selected && data.hidden?.[k]?.includes(j)) return ''
     const color=k===0?colors[j]:palette[j%palette.length]
@@ -82,6 +83,13 @@ function openDay(value,edit=false) {
 }
 function saveEntry() {
   const entry=structuredClone(current())
+  if(entry.digestYes&&!entry[2]?.length&&steps().includes(2)) {
+    step=steps().indexOf(2)
+    go(0)
+    $('#message').textContent='Wähle mindestens eine Beschwerde.'
+    return
+  }
+  delete entry.digestYes
   if(!Object.values(entry).some(v=>typeof v==='string'?v.trim():v.length)) {
     $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'
     return
@@ -94,7 +102,7 @@ function saveEntry() {
 }
 function summary(e) {
   return [0,1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
-    (e.note?'<p>'+esc(e.note)+'</p>':'')
+    extraSummary(e)+(e.note?'<p>'+esc(e.note)+'</p>':'')
 }
 function entryView() {
   const saved=data.entries[day]
@@ -110,10 +118,18 @@ function entryView() {
   if(k===0) html+='<div class="sun">'+face(mood??3)+'</div><h2>'+(options[0][mood]||'Wähle deine Stimmung')+'</h2>'
   html+='</div>'
   if(k===7) return html+'<textarea aria-label="Notiz" rows="6" placeholder="Deine Notiz (optional)" oninput="current().note=this.value">'+esc(current().note||'')+'</textarea><button class="cta" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button>'
-  html+=choices(k)
-  if(k===0) html+='<div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'
+  html+=k===2?digestion():k===3?sleepFields():choices(k)
+  if(k===0) html+='<div class="row"><small>Sehr schlecht</small><small>Sehr gut</small></div>'+moodExtras()
   if(k===1) html+='<h2>Essensmenge</h2>'+choices(6)
-  return html+'<button class="cta" onclick="step++;go(0)">Weiter '+icon(2)+'</button>'
+  return html+'<button class="cta" onclick="nextStep()">Weiter '+icon(2)+'</button>'
+}
+function nextStep() {
+  if(steps()[step]===2&&current().digestYes&&!current()[2]?.length) {
+    $('#message').textContent='Wähle mindestens eine Beschwerde.'
+    return
+  }
+  step++
+  go(0)
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return
@@ -130,7 +146,7 @@ function historyView() {
         summary(e)+'<div class="row"><button onclick="openDay(&quot;'+d+'&quot;,true)">Bearbeiten</button><button class="danger" onclick="removeDay(&quot;'+d+'&quot;)">Löschen</button></div></article>'
     }).join(''):'<p>Noch keine gespeicherten Tage.</p>')
 }
-function stats() {
+function foodStats() {
   const start=new Date()
   start.setDate(start.getDate()-13)
   const rows=Object.entries(data.entries).filter(([d,e])=>d>=dateKey(start)&&d<=today()&&e[1]?.length&&e[2]?.length)
@@ -140,7 +156,7 @@ function stats() {
     return {n,l:group.length,p:group.length?Math.round(n/group.length*100):null}
   })
   const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
-  const intro='<button onclick="go(1)">Zurück zum Verlauf</button><h1>Auswertung</h1><p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
+  const intro='<p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
   if(!rows.length) return intro+'<p>Noch keine vergleichbaren Tage. Erfasse Lebensmittel und Verdauung am selben Tag.</p>'
   const chart='<div class="chart row">'+groups.map(({n,l,p},i)=>'<div style="width:50%"><svg style="width:100%;height:auto" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#e2ecf5" stroke-width="12"/><circle cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 60 60)" fill="none" stroke="'+(i?'#e4913a':'#165cbb')+'" stroke-width="12"/><text x="60" y="67" text-anchor="middle" fill="#142e4b" font-size="22" font-weight="700">'+(p===null?'–':p+' %')+'</text></svg><b>'+(i?'Ohne':'Mit')+'</b><br>'+n+' von '+l+' Tagen</div>').join('')+'</div>'
 
@@ -149,7 +165,8 @@ function stats() {
 function applySettings() {
   const focus=[...document.querySelectorAll('.check input:checked')].map(el=>+el.value)
   if(!focus.length) { $('#message').textContent='Wähle mindestens einen Bereich.';return }
-  if(persist({...data,focus})) {step=0;go(0)}
+  const routine=Object.fromEntries(routineKeys.map(k=>[k,document.getElementById(k).value]))
+  if(persist({...data,focus,routine})) {step=0;go(0)}
 }
 const systemDark=matchMedia('(prefers-color-scheme: dark)')
 const themes=['dark','light','system']
@@ -211,14 +228,14 @@ function toggleOption(k,i,box) {
 }
 function settings() {
   const focus='<p class="sub">Was möchtest du täglich festhalten?</p>'+
-    labels.slice(0,6).map((name,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,1,2]).includes(i)?'checked':'')+'>'+name+'</label>').join('')+
+    [0,3,2,1,4,5].map(i=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,3,2]).includes(i)?'checked':'')+'>'+labels[i]+'</label>').join('')+routineForm()+
     '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'
   const restore='<button class="action" onclick="document.getElementById(&quot;backup&quot;).click()">Backup wiederherstellen</button><input hidden id="backup" type="file" accept=".json,application/json" onchange="restoreBackup(this.files[0]);this.value=null">'
   const privacy='<p class="sub">Deine Einträge bleiben in diesem Browserprofil. Beim Löschen der Websitedaten gehen sie verloren.</p>'
   if(!data.focus) return '<h1>Deine Schwerpunkte</h1>'+focus+privacy+restore
   return '<h1>Einstellungen</h1><h2>Darstellung</h2><div class="themes">'+
     ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)">'+name+'</button>').join('')+
-    '</div><details><summary>Fokus ändern</summary>'+focus+'</details>'+optionEditor()+
+    '</div><details><summary>Fokus ändern</summary>'+focus+'</details><details><summary>Stimmung · Schnellauswahl</summary><div id="tag-editor">'+manageTags()+'</div></details>'+optionEditor()+
     '<section><h2>Backup</h2>'+privacy+'<p class="sub">Das Backup enthält alle gespeicherten Einträge und Einstellungen als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>'+
     '<button class="action" onclick="downloadBackup()">Backup erstellen</button>'+restore+'</section>'+
     '<section><h2>App</h2><small id="connection"></small><br><button class="action" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section>'
@@ -247,16 +264,22 @@ function readBackup(text) {
     extra[k]=names
     hidden[k]=ids
   }
+  const library=copy.library??presets
+  const routine=copy.routine??{}
+  if(!validLibrary(library)||!record(routine)||!Object.entries(routine).every(([k,v])=>routineKeys.includes(k)&&validTime(v))) throw Error()
   const restoredOptions=optionLists({extra})
   for(const [d,e] of Object.entries(copy.entries)) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
     for(const [k,v] of Object.entries(e)) {
-      if(k==='note'&&typeof v==='string') continue
+      if(['note','moodText'].includes(k)&&typeof v==='string') continue
+      if(['bed','wake'].includes(k)&&validTime(v)) continue
+      if(k==='rest'&&(v===''||rested.includes(v))) continue
+      if(/^tags[0-2]$/.test(k)&&validTags(v)) continue
       if(!/^[0-6]$/.test(k)||!validList(v,restoredOptions[k].length)) throw Error()
       if(v.length>1&&!(k==='1'||k==='2'&&!v.includes(0)||k==='4'&&!v.includes(3))) throw Error()
     }
   }
-  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden}
+  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
 }
 async function restoreBackup(file) {
   if(!file) return

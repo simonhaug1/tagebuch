@@ -8,13 +8,13 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 
 ## Dein erster Eintrag
 
-1. Wähle unter **Fokus** deine Schwerpunkte aus. Neben Stimmung, Ernährung und Verdauung stehen Schlaf, Bewegung und Stress zur Auswahl.
+1. Wähle unter **Einstellungen → Fokus ändern** deine Schwerpunkte aus. Neben Stimmung, Ernährung und Verdauung stehen Schlaf, Bewegung und Stress zur Auswahl.
 2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über das Datum oben kannst du auch einen früheren Tag nachtragen.
 3. Ergänze bei Bedarf eine Notiz und tippe auf **Tag speichern**. Im **Verlauf** kannst du gespeicherte Tage ansehen, bearbeiten oder löschen.
 
 ## Die Auswertung lesen
 
-Wähle unter **Auswertung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
+Wähle unter **Verlauf → Auswertung** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
 
 | Gruppe | Welche Tage zählen? |
 | --- | --- |
@@ -27,10 +27,16 @@ Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster g
 
 ## Installieren und offline nutzen
 
-Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Fokus** die Meldung **Offline verfügbar** erscheint, kannst du die App auch ohne Netz öffnen.
+Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Einstellungen** die Meldung **Offline verfügbar** erscheint, kannst du die App auch ohne Netz öffnen.
 
-- **Android und Desktop** — Wähle unter **Fokus** die Schaltfläche **Tagwerk installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
+- **Android und Desktop** — Wähle unter **Einstellungen** die Schaltfläche **Tagwerk installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
 - **iPhone und iPad** — Öffne die App in Safari und wähle **Teilen → Zum Home-Bildschirm**.
+
+## Einstellungen
+
+- **Darstellung** — Wähle Dunkel, Hell oder System. Im Systemmodus folgt die App der Darstellung deines Geräts.
+- **Backup erstellen** — Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.
+- **Nach Updates suchen** — Speichere offene Einträge vor dem Neustart. Wenn eine neue Version bereitsteht, kannst du sie direkt installieren.
 
 ## Wo bleiben meine Daten?
 

@@ -25,7 +25,7 @@ try {
   const raw = localStorage.getItem(key)
   if(raw) data = JSON.parse(raw)
 } catch { blocked = true }
-const drafts = structuredClone(data.entries)
+let drafts = structuredClone(data.entries)
 let day = today(), view = data.focus ? 0 : 3, step = 0, food = 0, symptom = 1
 let installPrompt, offlineReady = false
 const current = () => drafts[day] ??= {}
@@ -113,7 +113,7 @@ function removeDay(d) {
 }
 function historyView() {
   const dates=Object.keys(data.entries).sort().reverse()
-  return '<div class="row"><h1>Verlauf</h1><button class="action" onclick="openDay(today())">Heute</button></div>'+
+  return '<div class="row"><h1>Verlauf</h1><button class="action" onclick="go(2)">Auswertung</button></div>'+
     (dates.length?dates.map(d=>{
       const e=data.entries[d]
       return '<article class="entry"><div class="row"><strong>'+fmt(d)+'</strong>'+(e[0]?.length?face(e[0][0]):'')+'</div>'+
@@ -130,7 +130,7 @@ function stats() {
     return {n,l:group.length,p:group.length?Math.round(n/group.length*100):null}
   })
   const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
-  const intro='<h1>Auswertung</h1><p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
+  const intro='<button onclick="go(1)">Zurück zum Verlauf</button><h1>Auswertung</h1><p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
   if(!rows.length) return intro+'<p>Noch keine vergleichbaren Tage. Erfasse Lebensmittel und Verdauung am selben Tag.</p>'
   const chart='<div class="chart row">'+groups.map(({n,l,p},i)=>'<div style="width:50%"><svg style="width:100%;height:auto" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#e2ecf5" stroke-width="12"/><circle cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 60 60)" fill="none" stroke="'+(i?'#e4913a':'#165cbb')+'" stroke-width="12"/><text x="60" y="67" text-anchor="middle" fill="#142e4b" font-size="22" font-weight="700">'+(p===null?'–':p+' %')+'</text></svg><b>'+(i?'Ohne':'Mit')+'</b><br>'+n+' von '+l+' Tagen</div>').join('')+'</div>'
 
@@ -141,12 +141,99 @@ function applySettings() {
   if(!focus.length) { $('#message').textContent='Wähle mindestens einen Bereich.';return }
   if(persist({...data,focus})) {step=0;go(0)}
 }
+const systemDark=matchMedia('(prefers-color-scheme: dark)')
+const themes=['dark','light','system']
+function applyTheme() {
+  const mode=data.theme||'dark'
+  const light=mode==='light'||(mode==='system'&&!systemDark.matches)
+  document.documentElement.classList.toggle('light',light)
+  $('meta[name="theme-color"]').content=light?'#f6f7f9':'#414348'
+  document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===mode))
+}
+systemDark.addEventListener('change',applyTheme)
+function changeTheme(theme) {
+  if(persist({...data,theme})) applyTheme()
+}
 function settings() {
-  return '<h1>Deine Schwerpunkte</h1><p class="sub">Was möchtest du täglich festhalten? Du kannst die Auswahl später ändern.</p>'+
+  const focus='<p class="sub">Was möchtest du täglich festhalten?</p>'+
     labels.slice(0,6).map((name,i)=>'<label class="check"><input type="checkbox" value="'+i+'" '+((data.focus||[0,1,2]).includes(i)?'checked':'')+'>'+name+'</label>').join('')+
-    '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'+
-    '<p class="sub">Einträge bleiben in diesem Browserprofil. Wenn du die Websitedaten löschst, gehen sie verloren. Es gibt keine Synchronisierung.</p>'+
-    '<small id="connection"></small><div id="install"></div>'
+    '<button class="cta" onclick="applySettings()">'+(data.focus?'Auswahl speichern':'Tagebuch starten')+'</button>'
+  const restore='<button class="action" onclick="document.getElementById(&quot;backup&quot;).click()">Backup wiederherstellen</button><input hidden id="backup" type="file" accept=".json,application/json" onchange="restoreBackup(this.files[0]);this.value=null">'
+  const privacy='<p class="sub">Deine Einträge bleiben in diesem Browserprofil. Beim Löschen der Websitedaten gehen sie verloren.</p>'
+  if(!data.focus) return '<h1>Deine Schwerpunkte</h1>'+focus+privacy+restore
+  return '<h1>Einstellungen</h1><h2>Darstellung</h2><div class="themes">'+
+    ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)">'+name+'</button>').join('')+
+    '</div><details><summary>Fokus ändern</summary>'+focus+'</details>'+
+    '<section><h2>Backup</h2>'+privacy+'<p class="sub">Das Backup enthält alle gespeicherten Einträge und Einstellungen als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>'+
+    '<button class="action" onclick="downloadBackup()">Backup erstellen</button>'+restore+'</section>'+
+    '<section><h2>App</h2><small id="connection"></small><br><button class="action" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section>'
+}
+function downloadBackup() {
+  const blob=new Blob([JSON.stringify({format:'Tagwerk-1',data},null,2)],{type:'application/json'})
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob)
+  link.download='Tagwerk-'+today()+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
+function readBackup(text) {
+  const {format,data:copy}=JSON.parse(text)
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+  const validList=(a,max)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<max)
+  if(format!=='Tagwerk-1'||!validList(copy.focus,6)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
+  for(const [d,e] of Object.entries(copy.entries)) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
+    for(const [k,v] of Object.entries(e)) {
+      if(k==='note'&&typeof v==='string') continue
+      if(!/^[0-6]$/.test(k)||!validList(v,options[k].length)) throw Error()
+      if(v.length>1&&!(k==='1'||k==='2'&&!v.includes(0)||k==='4'&&!v.includes(3))) throw Error()
+    }
+  }
+  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark'}
+}
+async function restoreBackup(file) {
+  if(!file) return
+  let copy
+  try { copy=readBackup(await file.text()) }
+  catch { $('#message').textContent='Ungültiges Backup. Wähle eine Tagwerk-JSON-Datei.';return }
+  if(!confirm('Backup mit '+Object.keys(copy.entries).length+' Tagen wiederherstellen? Alle bisherigen Einträge, Entwürfe und Einstellungen werden ersetzt.')) return
+  if(!persist(copy)) return
+  drafts=structuredClone(copy.entries)
+  day=today()
+  step=0
+  go(1)
+  $('#message').textContent='Backup wiederhergestellt.'
+}
+async function checkUpdate(button) {
+  const status=$('#update')
+  button.disabled=true
+  status.textContent='Suche nach Updates …'
+  try {
+    const reg=await navigator.serviceWorker?.getRegistration()
+    if(!reg) {status.textContent='Update-Suche nicht verfügbar. Öffne die installierte App oder die HTTPS-Seite.';return}
+    if(!reg.waiting) await reg.update()
+    const worker=reg.installing
+    if(worker) await new Promise((resolve,reject)=>{
+      function check() {
+        if(worker.state==='redundant') reject(Error())
+        if(['installed','activating','activated'].includes(worker.state)) resolve()
+      }
+      worker.addEventListener('statechange',check)
+      check()
+    })
+    if(!reg.waiting) {status.textContent='Tagwerk ist aktuell.';return}
+    status.textContent='Update verfügbar. Beim Neustart gehen ungespeicherte Änderungen verloren.'
+    const restart=document.createElement('button')
+    restart.className='action'
+    restart.textContent='Update installieren und neu starten'
+    restart.onclick=()=>{
+      if(!reg.waiting) return location.reload()
+      navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
+      reg.waiting.postMessage('activate')
+    }
+    status.append(restart)
+  } catch { status.textContent='Update-Suche fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.' }
+  finally {button.disabled=false}
 }
 function installation() {
   if(!$('#install')) return
@@ -163,8 +250,9 @@ async function installApp() {
 function render() {
   const back=view===0&&step>0&&(!data.entries[day]||editing)
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
-  const nav=['Eintrag','Verlauf','Auswertung','Fokus'].map((name,i)=>'<button aria-current="'+(view===i)+'" onclick="go('+i+')">'+icon([0,7,1,8][i])+name+'</button>').join('')
+  const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?1:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
   app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  applyTheme()
   installation()
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installation()})

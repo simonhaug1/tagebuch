@@ -76,7 +76,7 @@ function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
 function go(target) {
   if(target!==2) editing=false
-  if(target===1) { period=0; anchor=new Date(); analysisTab=-1 }
+  if(target===1) { period=0; anchor=new Date(); analysisTab=-1; visibleScores=new Set(activeFocus()) }
   view=target
   render()
   scrollTo(0,0)

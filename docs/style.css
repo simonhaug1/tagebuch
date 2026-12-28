@@ -204,7 +204,14 @@ main:has(.daily) .daily .cta{position:static;margin-top:12px;box-shadow:none}
 .combined{display:block;width:100%;height:auto;overflow:visible;color:var(--ink)}
 .combined text{font-size:11px;fill:currentColor}
 .series,.averages b,.extras h3{color:var(--tone)}
-.averages>div{display:grid;gap:4px;text-align:center}
+.averages{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.averages button{display:grid;gap:3px;align-content:start;padding:8px 2px;border:1px solid var(--rule);border-radius:12px;font-weight:400}
+.averages button[aria-pressed=true]{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,transparent)}
+.averages [aria-pressed=false] b{color:inherit;text-decoration:line-through}
+.averages [aria-pressed=false] span{font-size:13px;margin-top:12px}
+.averages [aria-disabled=true]{cursor:default;opacity:1}
+.averages button:only-child{display:flex;align-items:center;justify-content:space-around}
+.averages button:only-child b:before{display:none}
 .averages strong{font-size:21px}
 .averages b{font-size:14px}
 .averages b:before{content:"";height:0;display:block;width:28px;margin:6px auto;border-top:3px solid currentColor}

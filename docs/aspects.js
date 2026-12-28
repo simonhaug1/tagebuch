@@ -133,6 +133,17 @@ function extraSummary(e) {
 }
 
 let period=0,anchor=new Date(),analysisTab=-1
+let visibleScores=new Set()
+function toggleSeries(k) {
+  if(visibleScores.has(k)) {
+    if(visibleScores.size===1) return
+    visibleScores.delete(k)
+  } else visibleScores.add(k)
+  const expanded=document.querySelector('#values')?.open
+  render()
+  if(expanded && $('#values')) $('#values').open=true
+  document.getElementById('series-'+k)?.focus({preventScroll:true})
+}
 function shiftPeriod(n) {
   if(period===0) anchor.setDate(anchor.getDate()+7*n)
   if(period===1) anchor=new Date(anchor.getFullYear(),anchor.getMonth()+n,1)
@@ -150,6 +161,7 @@ function comparison(buckets,title,days) {
   const tick=i=>period===0?names[i]:period===2?'JFMAMJJASOND'[i]:i%5===0?i+1:''
   const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M22 '+y(v)+'H335"/><text x="6" y="'+(y(v)+4)+'">'+v+'</text>').join('')
   const lines=series.map((values,s)=>{
+    if(!visibleScores.has(focusAreas[s])) return ''
     let path='',points=''
     values.forEach((v,i)=>{
       if(v===null)return
@@ -162,18 +174,25 @@ function comparison(buckets,title,days) {
   }).join('')
   const columns=buckets.map((_,i)=>'<text text-anchor="middle" x="'+x(i)+'" y="194">'+tick(i)+'</text>').join('')
   const totals=focusAreas.map((k,i)=>{
+    if(!activeFocus().includes(k)) return ''
+    const on=visibleScores.has(k)
     const scores=days.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
     const mean=scores.length?(1+scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1).replace('.',','):'–'
-    return '<div class="s'+i+'"><b>'+labels[k]+'</b><strong>Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small></div>'
+    return '<button type="button" id="series-'+k+'" class="s'+i+'" aria-pressed="'+on+'" aria-disabled="'+(on&&visibleScores.size===1)+'" onclick="toggleSeries('+k+')"><b>'+labels[k]+'</b>'+
+      (on?'<strong>Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small>':'<span>Einblenden</span>')+'</button>'
   }).join('')
-  const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+series.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
-  return '<div class="averages">'+totals+'</div><svg class="combined" role="img" aria-label="Stimmung, Schlaf und Verdauung im Vergleich · '+title+'" viewBox="0 0 350 205">'+grid+columns+lines+'</svg>'+
+  const selected=focusAreas.filter(k=>visibleScores.has(k))
+  const shown=series.filter((_,i)=>visibleScores.has(focusAreas[i]))
+  const filters='<div class="averages" role="group" aria-label="Sichtbare Linien">'+totals+'</div>'
+  if(!shown.some(line=>line.some(v=>v!==null))) return filters+missingRatings(days,days.map(d=>data.entries[d]).filter(Boolean))
+  const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+shown.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
+  return filters+'<svg class="combined" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 350 205">'+grid+columns+lines+'</svg>'+
     '<p class="sub">'+(period===2?'Monatsmittelwerte':'Tageswerte')+' von 1 bis 5. Fehlende Bewertungen bleiben leer.</p>'+
-    '<details><summary>Werte vergleichen</summary><table><thead><tr><th>'+(period===2?'Monat':'Tag')+'</th><th>Stimmung</th><th>Schlaf</th><th>Verdauung</th></tr></thead><tbody>'+table+'</tbody></table></details>'
+    '<details id="values"><summary>Werte anzeigen</summary><table><thead><tr><th>'+(period===2?'Monat':'Tag')+'</th>'+selected.map(k=>'<th>'+labels[k]+'</th>').join('')+'</tr></thead><tbody>'+table+'</tbody></table></details>'
 }
 
 function missingRatings(days,rows) {
-  const selected=analysisTab===-1?focusAreas:[focusAreas[analysisTab]]
+  const selected=analysisTab===-1?[...visibleScores]:[focusAreas[analysisTab]]
   const last=Object.keys(data.entries).sort().reverse().find(d=>selected.some(k=>data.entries[d][scoreKeys[k]]?.length))
   const message=rows.length?'Für die gespeicherten Tage fehlt hier eine Bewertung auf der Skala von 1 bis 5.':'In diesem Zeitraum gibt es noch keine Einträge.'
   const action=last?'<button class="action" onclick="anchor=new Date(&quot;'+last+'T12:00:00&quot;);render()">Letzte Bewertung · '+last.split('-').reverse().join('.')+'</button>':'<button class="action" onclick="openDay(today())">Heute öffnen</button>'
@@ -224,10 +243,7 @@ function ratingStats() {
   const average=mean(rows), rated=rows.filter(score).length
   const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
-  if(analysisTab===-1) {
-    const any=rows.some(e=>focusAreas.some(k=>e[scoreKeys[k]]?.length))
-    return controls+(any?comparison(buckets,title,days):missingRatings(days,rows))
-  }
+  if(analysisTab===-1) return controls+comparison(buckets,title,days)
   if(!rated) return controls+missingRatings(days,rows)+(analysisTab===0&&rows.some(e=>e.tags0?.length)?'<h2>Häufigste Gefühle</h2>'+rank(0):'')
   return controls+'<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Bewertung erfasst')+'</h2>'+
     '<div class="trend">'+chart+'</div><small>'+(period===2?'Monatsmittelwerte':'Tageswerte')+' · 1 sehr schlecht bis 5 sehr gut</small>'+calendar+
@@ -237,7 +253,7 @@ function stats() {
   const tabs=focusAreas.map(k=>labels[k])
   if(Object.values(data.entries).some(e=>e[1]?.length)) tabs.push('Ernährung und Verdauung')
   if(analysisTab>=tabs.length) analysisTab=0
-  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="-1">Alle drei im Vergleich</option>'+
+  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="-1">Mein Fokus</option>'+
     tabs.map((t,i)=>'<option value="'+i+'" '+(i===analysisTab?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
     (analysisTab===3?foodStats():ratingStats())
 }

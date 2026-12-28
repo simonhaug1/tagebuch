@@ -111,3 +111,36 @@ button:disabled{opacity:.4;cursor:default}
 .a .sky:has(.sun) h2,.a .sky:has(.sun) h1{margin:8px auto}
 .a .choices{margin:8px 0}
 main:has(.tags) .cta{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));box-shadow:0 5px 15px #0002}
+.prefs{--panel:#36383d;--highlight:#a8d9ff;display:grid;gap:14px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
+.light .prefs{--panel:white;--highlight:#155992}
+.prefs section{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:16px}
+.prefs section>h2,.prefs .row h2{margin:0;font-size:19px}
+.prefs .themes{margin:14px 0 0}
+.prefs .themes button{display:flex;gap:5px;align-items:center;justify-content:center;font-size:14px;padding:12px 2px}
+.prefs .themes svg{width:18px;height:18px}
+.prefs details{padding:0;margin-top:14px}
+.prefs summary{font-size:16px;font-weight:600;list-style:none;padding:14px 24px 2px 0;position:relative}
+.prefs summary::-webkit-details-marker{display:none}
+.prefs summary:after{content:"";position:absolute;right:5px;top:21px;width:8px;height:8px;border:solid var(--highlight);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.prefs details[open]>summary:after{transform:rotate(225deg)}
+.prefs summary small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.prefs .check:has([role=switch]){justify-content:space-between;border:0;padding-bottom:0;font-size:15px}
+.prefs [role=switch]{appearance:none;width:43px;height:25px;margin:0;background:#70727c;border-radius:20px;cursor:pointer}
+.prefs [role=switch]:before{content:"";display:block;width:19px;height:19px;margin:3px;border-radius:50%;background:white}
+.prefs [role=switch]:checked{background:#238060}
+.prefs [role=switch]:checked:before{transform:translateX(18px)}
+.prefs .secondary,.remind{width:100%;border:1px solid var(--rule);border-radius:12px;padding:13px;color:var(--highlight)}
+.remind{color:var(--ink);margin-bottom:14px;font-size:14px}
+.prefs dialog{border:1px solid var(--rule);padding:18px}
+.prefs .cta{margin-top:14px}
+.prefs #connection{color:var(--highlight)}
+.prefs #update:not(:empty){margin-top:12px}
+@media(max-width:360px){.prefs .themes svg{display:none}.prefs section{padding:12px}}
+.date-actions{margin:0 0 10px}
+.date-actions button{font-size:15px;padding:8px 0}
+#dates h2{margin:6px 0;font-size:17px}
+#dates label{display:grid;gap:6px;margin-top:16px}
+#dates input{font:inherit;color:inherit;background:transparent;padding:10px;border:1px solid var(--rule);border-radius:10px;min-width:0;width:100%}
+#dates .cta{margin:12px 0 20px}
+.date-row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border-top:1px solid var(--rule);border-radius:0;padding:14px 0;font-size:15px}
+.date-row svg{flex:none}

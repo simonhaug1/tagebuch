@@ -81,6 +81,32 @@ function openDay(value,edit=false) {
   step=0
   go(0)
 }
+function dayPicker() {
+  const missing=[]
+  for(let i=1;i<=7;i++) {
+    const d=new Date()
+    d.setDate(d.getDate()-i)
+    const key=dateKey(d)
+    if(!data.entries[key]) missing.push(key)
+  }
+  return '<dialog id="dates" aria-labelledby="date-title"><div class="row"><h2 id="date-title">Tag nachtragen</h2><button onclick="this.closest(&quot;dialog&quot;).close()">Schließen</button></div>'+
+    '<label>Datum auswählen<input id="past-day" type="date" max="'+today()+'" value="'+(missing[0]||today())+'"></label>'+
+    '<button class="cta" onclick="openChosenDay()">Tag öffnen</button><p role="status" id="date-error"></p>'+
+    '<h2>Fehlende Einträge · letzte 7 Tage</h2>'+
+    (missing.length?missing.map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(4)+'</button>').join(''):'<p>Alle sieben Tage sind eingetragen.</p>')+'</dialog>'
+}
+function openChosenDay() {
+  const input=$('#past-day')
+  if(!input.value||!input.validity.valid||input.value>today()) {
+    $('#date-error').textContent='Wähle heute oder ein früheres Datum.'
+    return
+  }
+  openDay(input.value)
+}
+function dateActions() {
+  return '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">'+icon(0)+' Tag nachtragen</button>'+
+    (view===1||day!==today()?'<button class="action" onclick="openDay(today())">Heute</button>':'')+'</div>'+dayPicker()
+}
 function saveEntry() {
   const entry=structuredClone(current())
   if(entry.digestYes&&!entry[2]?.length&&steps().includes(2)) {
@@ -183,7 +209,7 @@ function changeTheme(theme) {
 }
 const optionKey=text=>text.trim().replace(/\s+/g,' ').normalize().toLocaleLowerCase('de')
 function optionEditor() {
-  return '<details><summary>Eintragsoptionen</summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
+  return '<details><summary>Eintragsoptionen<small>Lebensmittel, Beschwerden und mehr anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
     '<select aria-label="Bereich" id="category" onchange="showOptions()">'+editable.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>'+
     '<form class="row" onsubmit="event.preventDefault();addOption()"><input id="new-option" aria-label="Neue Option" placeholder="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
     '<div id="option-status" role="status"></div><div id="option-list"></div></details>'
@@ -233,20 +259,66 @@ function settings() {
   const restore='<button class="action" onclick="document.getElementById(&quot;backup&quot;).click()">Backup wiederherstellen</button><input hidden id="backup" type="file" accept=".json,application/json" onchange="restoreBackup(this.files[0]);this.value=null">'
   const privacy='<p class="sub">Deine Einträge bleiben in diesem Browserprofil. Beim Löschen der Websitedaten gehen sie verloren.</p>'
   if(!data.focus) return '<h1>Deine Schwerpunkte</h1>'+focus+privacy+restore
-  return '<h1>Einstellungen</h1><h2>Darstellung</h2><div class="themes">'+
-    ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)">'+name+'</button>').join('')+
-    '</div><details><summary>Fokus ändern</summary>'+focus+'</details><details><summary>Stimmung · Schnellauswahl</summary><div id="tag-editor">'+manageTags()+'</div></details>'+optionEditor()+
-    '<section><h2>Backup</h2>'+privacy+'<p class="sub">Das Backup enthält alle gespeicherten Einträge und Einstellungen als unverschlüsselte JSON-Datei. Bewahre sie sicher auf.</p>'+
-    '<button class="action" onclick="downloadBackup()">Backup erstellen</button>'+restore+'</section>'+
-    '<section><h2>App</h2><small id="connection"></small><br><button class="action" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section>'
+  const paths=['M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1','M3 4h18v13H3zM8 21h8m-4-4v4']
+  const count=Object.keys(data.entries).length
+  return '<h1>Einstellungen</h1><div class="prefs"><section><h2>Darstellung</h2><div class="themes">'+
+    ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+name+'</button>').join('')+
+    '</div></section><section><h2>Tagebuch</h2>'+
+    '<details><summary>Fokus ändern<small>'+data.focus.map(i=>labels[i]).join(' · ')+' · Schlafzeiten</small></summary>'+focus+'</details>'+
+    '<details><summary>Stimmung · Schnellauswahl<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+optionEditor()+'</section>'+
+    '<section><h2>Daten &amp; Backup</h2><p class="sub">'+count+(count===1?' Eintrag':' Einträge')+' · Nur in diesem Browserprofil</p>'+
+    '<small id="last-export">'+exportStatus()+'</small>'+
+    '<label class="check">Monatliche Erinnerung<input type="checkbox" role="switch" '+(data.remind===false?'':'checked')+' onchange="setReminder(this)"></label>'+
+    '<button class="cta" onclick="document.getElementById(&quot;exports&quot;).showModal()">Backup erstellen</button>'+
+    '<dialog id="exports" aria-labelledby="export-title"><div class="row"><h2 id="export-title">Backup erstellen</h2><button onclick="this.closest(&quot;dialog&quot;).close()">Schließen</button></div>'+
+    '<button class="cta" onclick="downloadBackup()">JSON · Vollständiges Backup</button><p class="sub">Alle gespeicherten Tage und Einstellungen zur Wiederherstellung.</p>'+
+    '<button class="secondary" onclick="exportCsv()">CSV · Für Excel</button><p class="sub">Ein Tag pro Zeile zur Auswertung. Die Backup-Erinnerung bleibt unverändert.</p>'+
+    '<small>Beide Dateien sind unverschlüsselt. Bewahre sie sicher auf.</small></dialog>'+
+    '<details><summary>Backup wiederherstellen</summary><p class="sub">Eine Tagwerk-JSON-Datei ersetzt nach Bestätigung deine lokalen Einträge und Einstellungen.</p>'+restore+'</details></section>'+
+    '<section><div class="row"><h2>App</h2><strong>Version '+VERSION+'</strong></div><div class="row sub"><span>Offline-Funktion</span><strong id="connection"></strong></div>'+
+    '<button class="secondary" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section></div>'
 }
-function downloadBackup() {
-  const blob=new Blob([JSON.stringify({format:'Tagwerk-1',data},null,2)],{type:'application/json'})
+function backupDue() {
+  const first=Object.keys(data.entries).sort()[0]
+  if(!first||data.remind===false) return false
+  const due=new Date((data.lastBackup||first)+'T12:00:00')
+  const n=due.getDate()
+  due.setMonth(due.getMonth()+1,1)
+  due.setDate(Math.min(n,new Date(due.getFullYear(),due.getMonth()+1,0).getDate()))
+  return dateKey(due)<=today()
+}
+function exportStatus() {
+  return 'Letzter JSON-Export: '+(data.lastBackup?data.lastBackup.split('-').reverse().join('.'):'Noch keiner')+(backupDue()?'<br>Monatliches Backup fällig.':'')
+}
+function setReminder(box) {
+  if(!persist({...data,remind:box.checked})) box.checked=!box.checked
+  $('#last-export').innerHTML=exportStatus()
+}
+function download(blob,suffix) {
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
-  link.download='Tagwerk-'+today()+'.json'
+  link.download='Tagwerk-'+today()+suffix
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  $('#exports').close()
+}
+function downloadBackup() {
+  const snapshot={...data,lastBackup:today()}
+  download(new Blob([JSON.stringify({format:'Tagwerk-1',data:snapshot},null,2)],{type:'application/json'}),'.json')
+  if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
+}
+function exportCsv() {
+  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz']]
+  for(const day of Object.keys(data.entries).sort()) {
+    const e=data.entries[day]
+    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note])
+  }
+  function cell(value='') {
+    const safe=/^\s*[=+@-]/.test(value)?"'"+value:value
+    return '"'+safe.replaceAll('"','""')+'"'
+  }
+  const content=rows.map(row=>row.map(cell).join(';')).join('\r\n')
+  download(new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8'}),'.csv')
 }
 function readBackup(text) {
   const {format,data:copy}=JSON.parse(text)
@@ -279,7 +351,9 @@ function readBackup(text) {
       if(v.length>1&&!(k==='1'||k==='2'&&!v.includes(0)||k==='4'&&!v.includes(3))) throw Error()
     }
   }
-  return {focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
+  const lastBackup=copy.lastBackup||null
+  if(lastBackup&&(!/^\d{4}-\d{2}-\d{2}$/.test(lastBackup)||dateKey(new Date(lastBackup+'T12:00:00'))!==lastBackup)) throw Error()
+  return {lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
 }
 async function restoreBackup(file) {
   if(!file) return
@@ -329,7 +403,7 @@ async function checkUpdate(button) {
 }
 function installation() {
   if(!$('#install')) return
-  $('#connection').textContent=offlineReady?'Offline verfügbar.':'Offline-Modus noch nicht bereit.'
+  $('#connection').textContent=offlineReady?'Bereit':'Noch nicht bereit'
   $('#install').innerHTML=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':installPrompt?'<button class="action" onclick="installApp()">Tagwerk installieren</button>':'<p class="sub">'+(location.protocol==='file:'?'Zum Installieren über HTTPS oder localhost öffnen.':'Falls verfügbar, im Browsermenü „App installieren“ wählen. Auf dem iPhone in Safari über „Teilen“ zum Home-Bildschirm hinzufügen.')+'</p>'
 }
 async function installApp() {
@@ -344,13 +418,18 @@ function render() {
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?1:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
   app.innerHTML='<header>'+(back?'<button onclick="step--;go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===0?date:'')+'</header><main>'+[entryView,historyView,stats,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  if(data.focus&&(view===1||view===0&&(!step||!editing&&data.entries[day]))) {
+    if(view===1) $('main .row').insertAdjacentHTML('afterend',dateActions())
+    else $('main').insertAdjacentHTML('afterbegin',dateActions())
+  }
   if($('#category')) showOptions()
+  if(view===0&&step===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
   applyTheme()
   installation()
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installation()})
 window.addEventListener('appinstalled',()=>{installPrompt=null;installation()})
 if('serviceWorker' in navigator && location.protocol!=='file:') {
-  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;installation()}).catch(console.error)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;installation()}).catch(console.error)
 }
 render()

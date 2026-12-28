@@ -9,7 +9,7 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 ## Dein erster Eintrag
 
 1. Wähle unter **Einstellungen → Fokus ändern** deine Schwerpunkte aus. Neben Stimmung, Ernährung und Verdauung stehen Schlaf, Bewegung und Stress zur Auswahl.
-2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über das Datum oben kannst du auch einen früheren Tag nachtragen.
+2. Öffne **Eintrag** und gehe mit **Weiter** durch die Fragen. Über **Tag nachtragen** unter **Eintrag** oder **Verlauf** siehst du fehlende Einträge der vergangenen sieben Tage. Für ältere Tage wählst du das Datum selbst aus. Bereits gespeicherte Tage öffnen sich zunächst als Übersicht.
 3. Ergänze bei Bedarf eine Notiz und tippe auf **Tag speichern**. Im **Verlauf** kannst du gespeicherte Tage ansehen, bearbeiten oder löschen.
 
 ## Stimmung, Schlaf und Verdauung
@@ -35,7 +35,7 @@ Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster g
 
 ## Installieren und offline nutzen
 
-Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Einstellungen** die Meldung **Offline verfügbar** erscheint, kannst du die App auch ohne Netz öffnen.
+Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Einstellungen** die Meldung **Offline-Funktion · Bereit** erscheint, kannst du die App auch ohne Netz öffnen.
 
 - **Android und Desktop** — Wähle unter **Einstellungen** die Schaltfläche **Tagwerk installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
 - **iPhone und iPad** — Öffne die App in Safari und wähle **Teilen → Zum Home-Bildschirm**.
@@ -45,8 +45,8 @@ Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster g
 Unter **Eintragsoptionen** kannst du für Ernährung, Verdauung, Schlaf, Bewegung, Stress und Essensmenge eigene Antworten hinzufügen. Wähle zum Beispiel **Ernährung**, gib „Haferflocken“ ein und tippe auf **Hinzufügen**. Entferne das Häkchen, um eine Option für neue Einträge auszublenden. Bereits gespeicherte Antworten bleiben erhalten. Eigene Lebensmittel und Beschwerden stehen auch in der Auswertung zur Auswahl.
 
 - **Darstellung** — Wähle Dunkel, Hell oder System. Im Systemmodus folgt die App der Darstellung deines Geräts.
-- **Backup erstellen** — Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.
-- **Nach Updates suchen** — Speichere offene Einträge vor dem Neustart. Wenn eine neue Version bereitsteht, kannst du sie direkt installieren.
+- **Daten & Backup** — Wähle JSON zur Wiederherstellung oder CSV zur Auswertung in Excel. Die abschaltbare monatliche Erinnerung bezieht sich auf den Start des JSON-Exports. Prüfe anschließend, ob die Datei gespeichert wurde. Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.
+- **App** — Hier siehst du die Versionsnummer und den Offline-Status. Wähle „Nach Updates suchen“. Speichere offene Einträge vor dem Neustart. Wenn eine neue Version bereitsteht, kannst du sie direkt installieren.
 
 ## Wo bleiben meine Daten?
 
@@ -66,6 +66,6 @@ python -m http.server 8175 --bind 127.0.0.1 --directory docs
 
 ### Veröffentlichung
 
-GitHub Pages veröffentlicht den Ordner [`docs/`](docs/) aus dem Branch `main`. Bei Änderungen an der App erhöhe die Cache-Version in [`docs/sw.js`](docs/sw.js). Ergänze neue Dateien, die offline verfügbar sein sollen, in der Liste `files`.
+GitHub Pages veröffentlicht den Ordner [`docs/`](docs/) aus dem Branch `main`. Bei Änderungen an der App erhöhe die Cache-Version in [`docs/version.js`](docs/version.js). Ergänze neue Dateien, die offline verfügbar sein sollen, in der Liste `files`.
 
 Lade die veröffentlichte App einmal online, schließe alle offenen Tagwerk-Fenster und -Tabs und öffne die App erneut, damit der neue Service Worker übernehmen kann.

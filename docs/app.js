@@ -89,7 +89,15 @@ function rememberPage() {
 function showPage(y=0,message='') {
   render()
   scrollTo(0,y)
-  if(message) $('#message').textContent=message
+  if(message) {
+    const status=$('#message')
+    status.textContent=message
+    if(message==='Tag gespeichert.') {
+      status.className='saved-status'
+      status.insertAdjacentHTML('afterbegin',icon(6))
+      setTimeout(()=>{status.className='';status.textContent=''},2200)
+    }
+  }
 }
 function restorePage(state) {
   view=state.view
@@ -216,28 +224,41 @@ function monthView() {
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(offset)+grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
-    '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
+    '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Wie war dein Tag?')+'</h2>'+
     (saved?dayFaces(saved):'')+
-    (saved?dayPreview(saved):'')+'</div>'+
+    (saved?dayPreview(saved):quickForm())+'</div>'+
     '<div class="row date-actions"><button class="action" onclick="fullMonth=!fullMonth;render()">'+(fullMonth?'2 Wochen':'Ganzer Monat')+'</button><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
     (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
 }
+function quickForm() {
+  return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
+    '<textarea rows="1" aria-label="Notiz" placeholder="Notiz (optional)" oninput="current().note=this.value;updateAction()">'+esc(current().note||'')+'</textarea></div>'
+}
+function updateAction() {
+  $('.entry-action').outerHTML=entryAction()
+}
 function entryAction() {
-  const saved=!!data.entries[day]
-  const label=saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
+  const saved=!!data.entries[day], form=view===2
+  const save=form||(!saved&&(activeFocus().some(k=>current()[scoreKeys[k]]?.length)||current().note?.trim()))
+  const label=save?(saved?'Änderungen speichern':'Tag speichern'):saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
   const date=new Date(day+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  return '<div class="entry-action"><time datetime="'+day+'">'+date+'</time>'+
-    '<button class="cta" aria-label="'+label+' · '+fmt(day)+'" onclick="openDay(day,'+saved+')">'+icon(saved?5:4)+label+'</button></div>'
+  const extra=!form&&!saved&&save
+  return '<div class="entry-action">'+(extra?'<button class="action" onclick="openDay(day)">Weitere Angaben</button>':'<time datetime="'+day+'">'+date+'</time>')+
+    '<button class="cta'+(save?' save-day':'')+'" aria-label="'+label+' · '+fmt(day)+'" onclick="'+(save?'saveEntry()':'openDay(day,'+saved+')')+'">'+icon(save?6:saved?5:4)+label+'</button></div>'
 }
 function saveEntry() {
   const entry=structuredClone(current())
 
   delete entry.customTime
   if(!Object.values(entry).some(v=>typeof v==='string'?v.trim():v.length)) {
-    $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'
+    $('#message').textContent='Wähle etwas aus oder schreibe eine Notiz.'; $('#message').scrollIntoView({block:'center'})
     return
   }
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
+    if(day===today()&&systemAlerts()&&location.protocol!=='file:') {
+      navigator.serviceWorker.ready.then(reg=>reg.getNotifications({tag:'daily-tagesform'}))
+        .then(items=>items.forEach(item=>item.close())).catch(()=>{})
+    }
     go(0,'Tag gespeichert.')
   }
 }
@@ -259,29 +280,85 @@ function dayPreview(e) {
   return (items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
     (text?'<span class="day-note">'+esc(text)+'</span>':'')
 }
+const filters={query:'',aspect:'',only:false,low:false}
+function historyRow(d,newMonth) {
+  const entry=data.entries[d]
+  const yesterday=new Date()
+  yesterday.setDate(yesterday.getDate()-1)
+  const when=d===today()?'Heute':d===dateKey(yesterday)?'Gestern':fmt(d).split(',')[0]
+  const heading=newMonth?'<h2 class="history-month">'+new Date(d+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'})+'</h2>':''
+  const faces=focusAreas.map(k=>{
+    const j=entry?.[scoreKeys[k]]?.[0]
+    return j===undefined?'':'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
+  }).join('')
+  return heading+'<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small></span><span class="history-summary">'+
+      (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span><span class="history-faces">'+faces+'</span>'+icon(2)+'</button>'
+}
+function matchesHistory(e) {
+  const keys=filters.aspect===''?focusAreas:[Number(filters.aspect)]
+  if(filters.low&&!keys.some(k=>e[scoreKeys[k]]?.[0]<=1))return false
+  if(filters.aspect!==''&&!filters.low){
+    const k=keys[0]
+    const details=k===0?[e.tags0,e.tags1,e.tags2,e.moodText]:k===3?[e.rest,e.bed,e.wake,e[3]]:[e[2],e.tags3,e.tags4]
+    if(!e[scoreKeys[k]]?.length&&!details.some(v=>v?.length))return false
+  }
+  const text=[e.note,e.moodText,e.rest,...kinds.flatMap((_,i)=>e[tagKey(i)]||[]),
+    ...options.flatMap((names,k)=>(e[k]||[]).map(j=>names[j]))].filter(Boolean).join(' ')
+  return optionKey(text).includes(optionKey(filters.query))
+}
+let historyMatches=null
 function historyRows(offset,count) {
   const date=new Date()
   date.setHours(12,0,0,0)
   date.setDate(date.getDate()-offset)
   let rows=''
   for(let i=offset;i<offset+count;i++,date.setDate(date.getDate()-1)) {
-    const d=dateKey(date), entry=data.entries[d]
-    const when=i===0?'Heute':i===1?'Gestern':fmt(d).split(',')[0]
-    const faces=focusAreas.map(k=>{
-      const j=entry?.[scoreKeys[k]]?.[0]
-      return j===undefined?'':'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
-    }).join('')
-    rows+='<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small></span><span class="history-summary">'+
-      (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span><span class="history-faces">'+faces+'</span>'+icon(2)+'</button>'
+    const d=historyMatches?historyMatches[i]:dateKey(date)
+    if(!d)break
+    const newMonth=i===0||(historyMatches?historyMatches[i-1].slice(0,7)!==d.slice(0,7):date.getDate()===new Date(date.getFullYear(),date.getMonth()+1,0).getDate())
+    rows+=historyRow(d,newMonth)
   }
   return rows
 }
 function moreHistory() {
-  $('#older').insertAdjacentHTML('beforebegin',historyRows(historyLimit,28))
+  const older=$('#older')
+  older.insertAdjacentHTML('beforebegin',historyRows(historyLimit,28))
   historyLimit+=28
+  if(historyMatches&&historyLimit>=historyMatches.length)older.hidden=true
+}
+function filterHistory(reset=false) {
+  if(reset) {
+    Object.assign(filters,{query:'',aspect:'',only:false,low:false})
+    historyLimit=28
+    render()
+    return
+  }
+  filters.query=$('#query').value
+  filters.aspect=$('#filter-aspect').value
+  filters.only=$('#only').checked
+  filters.low=$('#low').checked
+  historyLimit=28
+  $('#results').innerHTML=historyResults()
+  observeHistory()
+}
+function historyResults(){
+  const filtered=filters.query.trim()||filters.aspect!==''||filters.only||filters.low
+  historyMatches=filtered?Object.keys(data.entries).filter(d=>d<=today()&&matchesHistory(data.entries[d])).sort().reverse():null
+  return (filtered?'<div class="row"><small role="status">'+historyMatches.length+' Treffer</small><button class="action" onclick="filterHistory(true)">Zurücksetzen</button></div>':'')+
+    historyRows(0,historyLimit)+'<button id="older" class="action" '+(filtered&&historyMatches.length<=historyLimit?'hidden':'')+' onclick="moreHistory()">Ältere Tage anzeigen</button>'
+}
+function observeHistory(){
+  historyObserver?.disconnect()
+  if(!('IntersectionObserver' in window))return
+  historyObserver=new IntersectionObserver(([item])=>{
+    if(item.isIntersecting&&item.target.isConnected)moreHistory()
+  },{rootMargin:'500px'})
+  historyObserver.observe($('#older'))
 }
 function historyView() {
-  return '<h1>Verlauf</h1>'+historyRows(0,historyLimit)+'<button id="older" class="action" onclick="moreHistory()">Ältere Tage anzeigen</button>'
+  return '<h1>Verlauf</h1><div class="search-row"><input type="search" id="query" aria-label="Notizen und Aktivitäten suchen" placeholder="Suchen …" oninput="filterHistory()">'+
+    '<select id="filter-aspect" aria-label="Aspekt" onchange="filterHistory()"><option value="">Alle Aspekte</option>'+focusAreas.map(k=>'<option value="'+k+'" '+(filters.aspect===String(k)?'selected':'')+'>'+labels[k]+'</option>').join('')+'</select></div>'+
+    '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
 }
 function summary(e) {
   return dayFaces(e)+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
@@ -303,7 +380,6 @@ function entryView() {
       return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
     '<textarea aria-label="Notiz" rows="2" placeholder="Notiz (optional)" oninput="current().note=this.value">'+esc(e.note||'')+'</textarea>'+
-    '<button class="cta save-day" onclick="saveEntry()">'+icon(6)+(saved?' Änderungen speichern':' Tag speichern')+'</button>'+
     '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
     (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
     focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+labels[k]+'</h3>'+
@@ -407,36 +483,33 @@ function addHoliday(source) {
   source.holidayPreset=true
 }
 addHoliday(data)
-function optionEditor(setup=false) {
-  return (setup?'<div id="symptom-setup"><h2>Übliche Beschwerden</h2><p class="sub">Wähle deine Schnellauswahl. Du kannst sie später ändern.</p><input type="hidden" id="category" value="2">':'<details><summary>Eintragsoptionen<small>Übliche Beschwerden und Schlaf anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
-    '<select aria-label="Bereich" id="category" onchange="showOptions()">'+[2,3].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>')+
-    '<form class="row" onsubmit="event.preventDefault();addOption()"><input id="new-option" aria-label="Neue Option" placeholder="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
-    '<div id="option-status" role="status"></div><div id="option-list"></div>'+(setup?'</div>':'</details>')
+function optionEditor(setup=false,k=2) {
+  return '<div data-options="'+k+'" '+(setup?'id="symptom-setup"':'')+'><h2>'+ (k===2?'Übliche Beschwerden':'Schlafqualität')+'</h2><p class="sub">Ausgeblendete Optionen bleiben in früheren Einträgen erhalten.</p>'+
+    '<form class="row" onsubmit="event.preventDefault();addOption('+k+')"><input id="new-option'+k+'" aria-label="Neue Option" maxlength="50" required><button class="action">Hinzufügen</button></form>'+
+    '<div id="option-status'+k+'" role="status"></div><div id="option-list'+k+'"></div></div>'
 }
-function showOptions(message='') {
-  const k=Number($('#category').value)
-  $('#new-option').value=''
-  $('#new-option').placeholder=['','z. B. Haferflocken','z. B. Völlegefühl'][k]||'Neue Option'
-  $('#option-status').textContent=message
-  $('#option-list').innerHTML=options[k].map((name,i)=>{
+function showOptions(k,message='') {
+  $('#new-option'+k).value=''
+  $('#new-option'+k).placeholder=['','z. B. Haferflocken','z. B. Völlegefühl'][k]||'Neue Option'
+  $('#option-status'+k).textContent=message
+  $('#option-list'+k).innerHTML=options[k].map((name,i)=>{
     if(k===2&&i===0)return ''
     const checked=!data.hidden?.[k]?.includes(i)
     return '<label class="check"><input type="checkbox" '+(checked?'checked ':'')+(k===2&&i===0?'disabled ':'')+
       'onchange="toggleOption('+k+','+i+',this)">'+esc(name)+'</label>'
   }).join('')
 }
-function addOption() {
-  const k=Number($('#category').value)
-  const input=$('#new-option')
+function addOption(k) {
+  const input=$('#new-option'+k)
   const text=input.value.trim().replace(/\s+/g,' ')
   if(!text || options[k].some(v=>optionKey(v)===optionKey(text))) {
-    $('#option-status').textContent=text?'Diese Option gibt es schon. Du kannst sie in der Liste aktivieren.':'Bitte gib einen Namen ein.'
+    $('#option-status'+k).textContent=text?'Diese Option gibt es schon. Du kannst sie in der Liste aktivieren.':'Bitte gib einen Namen ein.'
     return
   }
   // Neue Werte immer anhängen. Gespeicherte Einträge referenzieren ihre Position.
   const extra={...data.extra,[k]:[...(data.extra?.[k]||[]),text]}
   if(persist({...data,extra})) {
-    showOptions(text+' hinzugefügt.')
+    showOptions(k,text+' hinzugefügt.')
     input.focus()
   }
 }
@@ -446,10 +519,10 @@ function toggleOption(k,i,box) {
   else ids.add(i)
   if(ids.size>=options[k].length) {
     box.checked=true
-    $('#option-status').textContent='Lass mindestens eine Option aktiv.'
+    $('#option-status'+k).textContent='Lass mindestens eine Option aktiv.'
     return
   }
-  $('#option-status').textContent=''
+  $('#option-status'+k).textContent=''
   if(!persist({...data,hidden:{...data.hidden,[k]:[...ids]}})) box.checked=!box.checked
 }
 function settings() {
@@ -462,9 +535,9 @@ function settings() {
   return '<h1>Einstellungen</h1><div class="prefs"><section>'+focus+'</section><section><h2>Darstellung</h2><div class="themes">'+
     ['Dunkel','Hell','System'].map((name,i)=>'<button data-theme="'+themes[i]+'" onclick="changeTheme(this.dataset.theme)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>'+name+'</button>').join('')+
     '</div></section><section><h2>Tagebuch</h2>'+
-    '<details><summary>Schlafzeiten</summary>'+routineForm()+'</details>'+
-    '<details><summary>Stimmung · Schnellauswahl<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+
-    '<details><summary>Verdauung · Schnellauswahl<small>Aktivitäten und Ereignisse</small></summary><div id="gut-editor">'+manageTags(true)+'</div></details>'+optionEditor()+'</section>'+
+    '<details><summary>Stimmung<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+
+    '<details><summary>Schlaf<small>Schlafzeiten und Schlafqualität</small></summary>'+routineForm()+optionEditor(false,3)+'</details>'+
+    '<details><summary>Verdauung<small>Beschwerden, Aktivitäten und Ereignisse</small></summary>'+optionEditor()+'<div id="gut-editor">'+manageTags(true)+'</div></details></section>'+reminderSettings()+
     '<section><h2>Daten &amp; Backup</h2><p class="sub">'+count+(count===1?' Eintrag':' Einträge')+' · Nur in diesem Browserprofil</p>'+
     '<small id="last-export">'+exportStatus()+'</small>'+
     '<label class="check">Monatliche Erinnerung<input type="checkbox" role="switch" '+(data.remind===false?'':'checked')+' onchange="setReminder(this)"></label>'+
@@ -477,6 +550,65 @@ function settings() {
     '<section><div class="row"><h2>Tagesform</h2><strong>Version '+VERSION+'</strong></div><div class="row sub"><span>Offline-Funktion</span><strong id="connection"></strong></div>'+
     '<button class="secondary" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section></div>'
 }
+function reminderSettings(){
+  const time=data.dailyAt||data.preferredTime||'21:00'
+  return '<section><h2>Tägliche Erinnerung</h2>'+
+    '<label class="check">An offene Tage erinnern<input type="checkbox" role="switch" id="daily-on" '+(data.dailyAt?'checked':'')+' onchange="setDailyReminder(true)"></label>'+
+    '<label class="row reminder-time">Uhrzeit<input type="time" id="daily-time" value="'+time+'" onchange="setDailyReminder(false)"></label>'+
+    '<small>Nur wenn heute noch kein Eintrag vorliegt. Tagesform muss geöffnet sein. Im Hintergrund kann sich die Erinnerung verzögern.</small>'+
+    '<p role="status" id="daily-status"></p><details><summary>Im Kalender erinnern</summary><p class="sub">Importiere den täglichen Termin in deinen Kalender. Er erinnert auch bei geschlossener App und an Tagen mit Eintrag. Ändere oder lösche die Serie direkt im Kalender.</p>'+
+    '<button class="secondary" onclick="calendarReminder()">Kalenderdatei laden</button></details></section>'
+}
+async function setDailyReminder(ask){
+  const box=$('#daily-on'), time=$('#daily-time')
+  if(!time.value)time.value=data.dailyAt||'21:00'
+  const dailyAt=box.checked?time.value:''
+  if(!persist({...data,dailyAt,preferredTime:time.value})){box.checked=!!data.dailyAt;return}
+  if(ask&&dailyAt&&'Notification' in window&&'serviceWorker' in navigator&&Notification.permission==='default'){
+    try{await Notification.requestPermission()}catch{}
+  }
+  const status=$('#daily-status')
+  if(status)status.textContent=!data.dailyAt?'Erinnerung aus.':systemAlerts()?'Erinnerung um '+data.dailyAt+' Uhr aktiviert.':'Hinweis nur innerhalb der App.'
+  checkDailyReminder()
+}
+function systemAlerts(){
+  return 'Notification' in window&&Notification.permission==='granted'&&'serviceWorker' in navigator
+}
+function calendarReminder(){
+  const time=$('#daily-time').value||'21:00'
+  const start=today().replaceAll('-','')+'T'+time.replace(':','')+'00'
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+  const url=new URL('./',location.href)
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tagesform//DE','BEGIN:VEVENT','UID:daily-tagesform@'+url.hostname,
+    'DTSTAMP:'+stamp,'DTSTART:'+start,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Tagesform öffnen','URL:'+url.href,
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Tagesform öffnen','END:VALARM','END:VEVENT','END:VCALENDAR','']
+  const a=document.createElement('a')
+  a.download='Tagesform-Erinnerung.ics'
+  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}))
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function reminderDue(now=new Date()){
+  return data.focus&&data.dailyAt&&!data.entries[dateKey(now)]&&now.toTimeString().slice(0,5)>=data.dailyAt
+}
+let alerted=''
+async function checkDailyReminder(){
+  const banner=$('#daily-reminder')
+  const due=reminderDue()
+  if(banner)banner.hidden=!due||view===2
+  if(!due||!systemAlerts()||alerted===today()||location.protocol==='file:')return
+  alerted=today()
+  try{
+    if(localStorage.getItem(key+':alerted')===alerted)return
+    const registration=await navigator.serviceWorker.ready
+    if(reminderDue()&&alerted===today()){
+      await registration.showNotification('Tagesform',{body:'Wie war dein Tag?',tag:'daily-tagesform',icon:'./icon-192.png'})
+      localStorage.setItem(key+':alerted',alerted)
+    }
+  }catch{if($('#daily-status'))$('#daily-status').textContent='Hinweis nur innerhalb der App.'}
+}
+setInterval(checkDailyReminder,30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDailyReminder()})
 function backupDue() {
   const first=Object.keys(data.entries).sort()[0]
   if(!first||data.remind===false) return false
@@ -555,7 +687,8 @@ function readBackup(text) {
   }
   const lastBackup=copy.lastBackup||null
   if(lastBackup&&(!/^\d{4}-\d{2}-\d{2}$/.test(lastBackup)||dateKey(new Date(lastBackup+'T12:00:00'))!==lastBackup)) throw Error()
-  return {holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
+  const dailyAt=validTime(copy.dailyAt)?copy.dailyAt:''
+  return {dailyAt,preferredTime:validTime(copy.preferredTime)?copy.preferredTime:dailyAt,holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
 }
 async function restoreBackup(file) {
   if(!file) return
@@ -622,17 +755,14 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
-  if(view===4&&'IntersectionObserver' in window) {
-    historyObserver=new IntersectionObserver(([item])=>{
-      if(item.isIntersecting&&item.target.isConnected) moreHistory()
-    },{rootMargin:'500px'})
-    historyObserver.observe($('#older'))
-  }
-  if($('#category')) showOptions()
+  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0||(view===2&&(editing||!data.entries[day]))?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
+  if(view===4){ $('#query').value=filters.query; observeHistory() }
+  document.querySelectorAll('[data-options]').forEach(el=>showOptions(Number(el.dataset.options)))
   syncSetup()
 
   if(view===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
+  if(data.focus&&view!==2) $('main').insertAdjacentHTML('afterbegin','<button id="daily-reminder" class="remind" hidden onclick="openDay(today())">Heute fehlt noch dein Eintrag · Jetzt eintragen</button>')
+  checkDailyReminder()
   applyTheme()
   installation()
 }

@@ -9,24 +9,34 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 ## Dein erster Eintrag
 
 1. Wähle unter **Einstellungen → Mein Fokus** aus, ob du Stimmung, Schlaf und Verdauung festhalten möchtest.
-2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Über **Ganzer Monat** wechselst du zur Monatsansicht. Heute ist gelb markiert. Mint bedeutet gespeichert, Grau bedeutet offen. Beide Ansichten zeigen die Smileys deiner aktiven Bereiche in der Reihenfolge des Fokus. Punkte stehen für fehlende Bewertungen. Wähle einen Tag und tippe unten rechts auf **Eintrag hinzufügen** oder **Eintrag nachtragen**. Das Datum neben dem Button zeigt, für welchen Tag du den Eintrag erfasst. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
-3. Bewerte alle aktiven Bereiche auf einer Seite, ergänze bei Bedarf die optionale Notiz und tippe auf **Tag speichern**. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
+2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Über **Ganzer Monat** wechselst du zur Monatsansicht. Heute ist gelb markiert. Mint bedeutet gespeichert, Grau bedeutet offen. Beide Ansichten zeigen die Smileys deiner aktiven Bereiche in der Reihenfolge des Fokus. Punkte stehen für fehlende Bewertungen. Wähle einen Tag, tippe auf die Smileys und ergänze bei Bedarf eine Notiz. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
+3. Tippe unten rechts auf **Tag speichern**. Für Details öffne **Weitere Angaben**. Deine Auswahl bleibt dabei erhalten. Ohne Schnellbewertung gelangst du über **Eintrag hinzufügen** oder **Eintrag nachtragen** zum vollständigen Formular. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
 
 Mit der Zurück-Taste oder der Zurück-Geste gelangst du vom geöffneten Tag zur vorherigen Ansicht. Aus Verlauf, Auswertungen und Einstellungen kommst du zurück zu **Eintrag**. Auf der Startseite bleibt die normale Zurück-Funktion deines Geräts aktiv.
 
 ## Stimmung, Schlaf und Verdauung
 
-Die drei Leitfragen verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr gut). Die Gesichter unterscheiden sich durch ihre Form. Die optionalen Angaben sind unter dem Speichern-Button direkt sichtbar. Die Bereichsnamen führen zu den jeweiligen Angaben.
+Die drei Leitfragen verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr gut). Die Gesichter unterscheiden sich durch ihre Form. Im vollständigen Formular stehen die optionalen Angaben unter der Notiz. Die Bereichsnamen führen zu den jeweiligen Angaben.
 
-- **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Stimmung · Schnellauswahl** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
-- **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für jeden Wochentag kannst du bei der Einrichtung oder unter **Einstellungen → Schlafzeiten** hinterlegen. Wähle einen Tag als Vorlage und übernimm seine Zeiten für Montag bis Freitag, das Wochenende oder alle Tage. Der Aufwachtag bestimmt den Vorschlag. Tippe auf den Vorschlag und wähle **Zeiten übernehmen** oder **Andere Zeiten**. Ohne Bestätigung werden keine vorgeschlagenen Zeiten gespeichert.
+- **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Tagebuch → Stimmung** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
+- **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für jeden Wochentag kannst du bei der Einrichtung oder unter **Einstellungen → Tagebuch → Schlaf** hinterlegen. Wähle einen Tag als Vorlage und übernimm seine Zeiten für Montag bis Freitag, das Wochenende oder alle Tage. Der Aufwachtag bestimmt den Vorschlag. Tippe auf den Vorschlag und wähle **Zeiten übernehmen** oder **Andere Zeiten**. Ohne Bestätigung werden keine vorgeschlagenen Zeiten gespeichert.
 - **Verdauung** — Bewerte, wie sich dein Bauch angefühlt hat. Wähle zusätzlich „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
 
 Unter **Eintrag** siehst du direkt unter dem Kalender die Smileys, Bewertungen und eine Vorschau zum ausgewählten Tag.
 
-**Verlauf** zeigt jeden Tag ab heute rückwärts. Beim Scrollen erscheinen automatisch ältere Tage. Tippe auf einen grauen Tag, um einen Eintrag nachzuholen, oder auf einen gespeicherten Tag für alle Angaben.
+**Verlauf** gruppiert die Tage nach Monat. Suche nach Notizen und Aktivitäten oder kombiniere die Filter für Aspekt, gespeicherte Tage und Bewertungen von 1 bis 2. Beim Scrollen erscheinen automatisch ältere Tage. Tippe auf einen grauen Tag, um einen Eintrag nachzuholen, oder auf einen gespeicherten Tag für alle Angaben.
 
 **Auswertungen** öffnet den aktuellen Monat mit den aktiven Fokusbereichen in einem gemeinsamen Diagramm. Tippe oberhalb des Diagramms auf einen Bereich, um seine Linie aus- oder einzublenden. Mindestens eine Linie bleibt aktiv. Die Auswahl gilt beim Wechsel des Zeitraums weiter. Beim erneuten Öffnen der Auswertungen gilt wieder dein Fokus. Farben, Linien und Symbole unterscheiden die Bereiche. Lücken markieren fehlende Werte. Unter „Werte anzeigen“ findest du die Zahlen je Tag oder Monat. Welche Bereiche in den Auswertungen zur Verfügung stehen, bestimmst du ausschließlich unter **Einstellungen → Mein Fokus**. Frühere Angaben ohne Bewertung werden nicht nachträglich in Zahlen umgerechnet. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Unter **Auswertungen → Monat** zeigt der Kalender bei einem sichtbaren Aspekt eine Farbe pro Tag. Die Smileys neben den Durchschnittswerten zeigen die gerundete Bewertung. Bei mehreren Aspekten stehen die Tages-Smileys in der angezeigten Reihenfolge nebeneinander. Ein grauer Punkt hält den Platz für eine fehlende Bewertung frei. Ein Tipp auf den Tag öffnet den Eintrag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
+
+### Automatische Vergleiche
+
+Im Monat und Jahr vergleicht Tagesform die Stimmung nach gutem (4–5) und schlechtem Schlaf (1–2), wenn beide Aspekte sichtbar sind. Für Verdauung zählen nur Tage mit ausdrücklichen Angaben zu Beschwerden und Aktivitäten. Die App vergleicht Tage mit „Sport“ mit Tagen, an denen ausschliesslich andere Aktivitäten erfasst wurden. Im Monat siehst du auch die Änderung zum Vormonat auf Basis der jeweils vorhandenen Bewertungen. Jede Gruppe braucht mindestens fünf passende Tage. Die Vergleiche zeigen Zusammenhänge, keine Ursachen.
+
+## Tägliche Erinnerung
+
+Unter **Einstellungen → Tägliche Erinnerung** kannst du eine lokale Uhrzeit wählen. Die geöffnete App prüft regelmässig, ob der heutige Eintrag fehlt. Wenn dein Browser Benachrichtigungen erlaubt, kann Tagesform eine Systemmeldung anzeigen. Im Hintergrund kann sich die Prüfung verzögern. Bei geschlossener App läuft sie nicht.
+
+Für eine tägliche Erinnerung auch bei geschlossener App kannst du die Kalenderdatei importieren. Der Termin enthält keine Einträge, kennt deinen Speicherstand aber auch nicht. Ändere oder lösche ihn direkt im Kalender.
 
 ## Ernährung und Verdauung vergleichen
 
@@ -52,9 +62,9 @@ Bereits installiert? Öffne **Einstellungen → Nach Updates suchen**. Deine Ein
 
 ## Einstellungen
 
-Unter **Mein Fokus** werden Änderungen sofort gespeichert. Über dem Kalender siehst du den aktuellen Fokus. Bei der Einrichtung kannst du deine üblichen Beschwerden auswählen und ergänzen. Aktivitäten und Ereignisse wie Sport oder Restaurantbesuche verwaltest du unter **Verdauung · Schnellauswahl**.
+Unter **Mein Fokus** werden Änderungen sofort gespeichert. Über dem Kalender siehst du den aktuellen Fokus. Bei der Einrichtung kannst du deine üblichen Beschwerden auswählen und ergänzen. Aktivitäten und Ereignisse wie Sport oder Restaurantbesuche verwaltest du unter **Tagebuch → Verdauung**.
 
-Unter **Eintragsoptionen** kannst du eigene Antworten für Schlaf und Verdauung hinzufügen oder ausblenden. Frühere Einträge bleiben erhalten.
+Unter **Tagebuch → Schlaf** und **Tagebuch → Verdauung** kannst du eigene Antworten für Schlaf und Verdauung hinzufügen oder ausblenden. Frühere Einträge bleiben erhalten.
 
 - **Darstellung** — Wähle Dunkel, Hell oder System. Im Systemmodus folgt die App der Darstellung deines Geräts.
 - **Daten & Backup** — Wähle JSON zur Wiederherstellung oder CSV zur Auswertung in Excel. Die abschaltbare monatliche Erinnerung bezieht sich auf den Start des JSON-Exports. Prüfe anschließend, ob die Datei gespeichert wurde. Speichere deine Einträge und Einstellungen als unverschlüsselte JSON-Datei an einem sicheren Ort. Beim Wiederherstellen ersetzt die Datei nach Bestätigung alle vorhandenen Einträge und Einstellungen. Die Wiederherstellung ist auch bei der ersten Einrichtung verfügbar.

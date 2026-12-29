@@ -119,7 +119,10 @@ function rate(k,j) {
   const key=scoreKeys[k]
   current()[key]=current()[key]?.[0]===j?[]:[j]
   render()
-  document.querySelectorAll('#rating'+k+' button')[j].focus({preventScroll:true})
+  const button=document.querySelectorAll('#rating'+k+' button')[j]
+  button.focus({preventScroll:true})
+  if(current()[key].length&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    button.querySelector('svg').animate([{transform:'scale(.88)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:230,easing:'ease-out'})
 }
 function suggestedTimes(d) {
   return routineTimes((new Date(d+'T12:00:00').getDay()+6)%7)
@@ -256,6 +259,45 @@ function missingRatings(days,rows) {
   const links=days.filter(d=>data.entries[d]).map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(2)+'</button>').join('')
   return '<p class="sub">'+message+'</p>'+action+(links?'<h2>Gespeicherte Tage</h2>'+links:'')
 }
+function observations(rows,start) {
+  if(period===0)return ''
+  const parts=[]
+  const value=(e,k)=>e[scoreKeys[k]]?.[0]
+  const scores=(list,k)=>list.map(e=>value(e,k)).filter(Number.isInteger)
+  const mean=a=>1+a.reduce((sum,x)=>sum+x,0)/a.length
+  const decimal=n=>n.toFixed(1).replace('.',',')
+  const add=(title,text)=>parts.push('<div class="observation"><strong>'+title+'</strong><p>'+text+'</p></div>')
+  if(visibleScores.has(0)&&visibleScores.has(3)) {
+    const good=scores(rows.filter(e=>value(e,3)>=3),0)
+    const bad=scores(rows.filter(e=>value(e,3)<=1),0)
+    if(Math.min(good.length,bad.length)>=5)
+      add('Schlaf und Stimmung','Stimmung nach gutem Schlaf (4–5) im Schnitt '+decimal(mean(good))+' von 5 an '+good.length+' Tagen. Nach schlechtem Schlaf (1–2) waren es '+decimal(mean(bad))+' an '+bad.length+' Tagen.')
+  }
+  if(visibleScores.has(2)) {
+    const activities=e=>[...(e.tags1||[]),...(e.tags3||[])]
+    const known=rows.filter(e=>e[2]?.length&&activities(e).length)
+    const sport=e=>activities(e).some(t=>optionKey(t)==='sport')
+    const yes=known.filter(sport),other=known.filter(e=>!sport(e))
+    const free=list=>list.filter(e=>e[2].includes(0)).length+' von '+list.length
+    if(Math.min(yes.length,other.length)>=5)
+      add('Sport und Verdauung','Keine Beschwerden an '+free(yes)+' Tagen mit Sport und an '+free(other)+' Tagen mit anderen Aktivitäten ohne Sporteintrag.')
+  }
+  if(period===1) {
+    const previous=new Date(start.getFullYear(),start.getMonth()-1,1,12)
+    const month=previous.toLocaleDateString('de-DE',{month:'long'})
+    const prefix=dateKey(previous).slice(0,7)
+    const past=Object.keys(data.entries).filter(d=>d.startsWith(prefix)).map(d=>data.entries[d])
+    for(const k of visibleScores) {
+      const a=scores(rows,k),b=scores(past,k)
+      if(Math.min(a.length,b.length)<5)continue
+      const diff=Math.round((mean(a)-mean(b))*10)/10
+      add(labels[k]+' · '+(diff===0?'unverändert':(diff>0?'+':'')+decimal(diff)),'Ø '+decimal(mean(a))+' an '+a.length+' Tagen im gewählten Monat. Im '+month+' lag der Schnitt bei '+decimal(mean(b))+' an '+b.length+' Tagen.')
+    }
+  }
+  if(!parts.length&&period!==1&&!visibleScores.has(2)&&!(visibleScores.has(0)&&visibleScores.has(3)))return ''
+  return '<section class="insights"><h2>Vergleiche</h2>'+parts.join('')+
+    '<p class="sub">Ab 5 passenden Tagen je Gruppe. '+(parts.length?'Die Werte beschreiben deine Einträge und belegen keine Ursache.':'Für den Vergleich fehlen noch Angaben.')+'</p></section>'
+}
 function stats() {
   const y=anchor.getFullYear(),m=anchor.getMonth()
   const start=new Date(y,m,anchor.getDate()-(anchor.getDay()+6)%7,12)
@@ -287,7 +329,7 @@ function stats() {
   }
   const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
-  let html='<h1>Auswertungen</h1>'+controls+comparison(buckets,title,days)
+  let html='<h1>Auswertungen</h1>'+controls+comparison(buckets,title,days)+observations(rows,start)
   if(visibleScores.has(0)) {
     if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)
     if(rows.some(e=>score(e)&&e.tags1?.length)) html+='<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)

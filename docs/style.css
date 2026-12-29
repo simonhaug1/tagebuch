@@ -85,12 +85,12 @@ section .action{display:block;padding:10px 0}
 .a nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 section:last-of-type{padding-bottom:0}
 section:last-of-type .action{padding-block:8px}
-#new-option{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:10px;padding:12px;min-width:0;flex:1}
-#new-option::placeholder{color:inherit;opacity:.8}
-#option-status:not(:empty){padding:10px 0;font-size:14px}
-#option-status,.check,h2,.sub{overflow-wrap:anywhere}
+[id^="new-option"]{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:10px;padding:12px;min-width:0;flex:1}
+[id^="new-option"]::placeholder{color:inherit;opacity:.8}
+[id^="option-status"]:not(:empty){padding:10px 0;font-size:14px}
+[id^="option-status"],.check,h2,.sub{overflow-wrap:anywhere}
 .check input{flex:none}
-#option-list{margin-top:10px}
+[id^="option-list"]{margin-top:10px}
 
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
 .tags button,.calendar button{border:1px solid var(--rule);border-radius:12px;padding:10px 13px;font-size:15px;overflow-wrap:anywhere}
@@ -119,7 +119,6 @@ main:has(.planner){padding-bottom:4px}
 .entry-action .cta svg{flex:none}
 @media(max-width:355px){.entry-action{padding-inline:12px}.entry-action .cta{font-size:15px;padding-inline:14px}}
 html:has(.entry-action){scroll-padding-bottom:calc(160px + env(safe-area-inset-bottom))}
-main:has(.tags) .cta{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));box-shadow:0 5px 15px #0002}
 .prefs{--panel:#36383d;--highlight:#a8d9ff;display:grid;gap:14px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
 .light .prefs{--panel:white;--highlight:#155992}
 .prefs section{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:16px}
@@ -226,7 +225,6 @@ main:has(.daily) .daily .cta{position:static;margin-top:12px;box-shadow:none}
 .averages .s2 b:before{border-top-style:dotted}
 main table{width:100%;font-size:14px;border-collapse:collapse;margin:14px 0}
 main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--rule)}
-main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0 4px 12px #12152024}
 .daily .extras-title{margin:26px 0 12px}
 .daily .extras{padding:15px 0;scroll-margin-top:72px}
 .daily .extras h3{font-size:18px;margin:0 0 12px}
@@ -241,8 +239,7 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
   #app:has(.daily){max-width:1100px}
   .daily{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
   .daily>h1,.daily>.extras-title{grid-column:1/-1}
-  .daily>textarea{grid-column:1/3;grid-row:3}
-  main:has(.daily) .daily .save-day{grid-column:3;grid-row:3;position:static;align-self:center}
+  .daily>textarea{grid-column:1/-1;grid-row:3}
   .daily>.extras-title{margin:12px 0 0}
   .daily .extras{padding-top:10px}
 }
@@ -321,7 +318,7 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
  .selected-day .day-score small{display:none}
 }
 
-.a main>h1:first-child:has(+ .history-day,+ .themes){margin-bottom:20px}
+.a main>h1:has(+ .search-row,+ .themes){margin-bottom:20px}
 .a .planner{gap:5px;margin-inline:-10px}
 .a .planner button{aspect-ratio:auto;height:51px;font-size:14px;line-height:17px}
 .planner .calendar-faces{margin:1px 2px 0}
@@ -334,3 +331,52 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 
 header .brand{display:inline-flex;align-items:center;gap:8px;line-height:1.4}
 header .brand svg{width:25px;height:25px}
+[hidden]{display:none!important}
+.quick{text-align:left;margin:10px 0}
+.quick .aspect{padding:4px 0;border-top:1px solid var(--rule)}
+.a .quick h2{font-size:15px;margin:0}
+.quick .rating{margin-top:2px}
+.quick .rating button{padding:3px 0;min-height:44px}
+.quick .rating span{display:none}
+.quick .rating svg{width:clamp(38px,11vw,46px);height:auto}
+.quick textarea{width:100%;min-height:44px;margin:8px 0 0}
+.daily .rating svg,.daily #rating3 svg,.daily #rating2 svg{width:clamp(42px,12vw,52px);height:auto;margin:0 auto}
+.entry-action .action{padding:10px 0;font-size:14px}
+.entry-action .save-day{flex-shrink:0}
+.a #message.saved-status{position:fixed;bottom:calc(166px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#98e2c2;color:#14392d;display:flex;gap:6px;align-items:center;white-space:nowrap;border-radius:24px;padding:10px 16px;z-index:3;pointer-events:none}
+.search-row,.filter-row{display:flex;align-items:center;gap:8px}
+.search-row input,.search-row select,.reminder-time input{min-width:0;background:transparent;border:1px solid var(--rule);color:inherit;border-radius:10px;padding:10px 8px;font-size:15px;min-height:44px}
+.search-row input{flex:1}
+.search-row select{max-width:46%}
+.filter-row{justify-content:space-between}
+.filter-row label{display:flex;align-items:center;gap:5px;font-size:14px;min-height:44px}
+.filter-row input{margin:0;width:17px;height:17px}
+.a .history-month{margin:18px 0 10px;font-size:19px}
+#results .action{min-height:44px}
+.observation{border-top:1px solid var(--rule);padding:12px 0}
+.observation p{font-size:15px;margin-top:4px}
+.prefs [data-options] h2{font-size:17px;margin:20px 0 6px}
+.reminder-time{margin:14px 0}
+#daily-status{font-size:14px;margin-top:8px}
+#daily-reminder{margin-bottom:12px;color:var(--ink)}
+@media(max-width:355px){.entry-action .save-day{padding-inline:10px;font-size:14px}.entry-action .action{font-size:13px}.quick .rating svg{width:36px}}
+@media(max-height:700px){.quick .aspect{padding:4px 0}.quick .rating svg{width:36px}}
+.search-row input::placeholder{color:inherit;opacity:.8}
+.search-row input,.search-row select{margin:0}
+@media(max-height:830px){
+ .a:has(.quick) header{padding-block:6px}
+ .a:has(.quick) .active-focus{padding:4px 0}
+ .a:has(.quick) .legend{padding-bottom:5px}
+ .a:has(.quick) .selected-day{padding-top:4px}
+ .a:has(.quick) .selected-day h2{margin:0;font-size:18px}
+ .quick{margin:3px 0}
+ .a:has(.quick) .planner{margin:2px -10px 6px}
+ .a:has(.quick) .planner button{height:43px}
+ .a .quick .rating svg{width:39px}
+}
+@media(max-height:710px){
+ .a:has(.quick) .legend{display:none}
+ .quick .aspect .row{line-height:1.15}
+ .a .quick .aspect{padding:2px 0}
+ .a .quick .rating button{padding:2px 0}
+}

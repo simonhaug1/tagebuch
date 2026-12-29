@@ -179,6 +179,11 @@ function shiftPeriod(n) {
   render()
 }
 const calendarColors=['#ff9282','#ffb779','#ffdc79','#bee38c','#8bdfbb']
+function calendarFaces(selected,values) {
+  return '<span class="calendar-faces" aria-hidden="true">'+values.map((v,i)=>
+    v===undefined?'<i></i>':aspectFace(selected[i],v)
+  ).join('')+'</span>'
+}
 function scoreCalendar(days,selected) {
   const first=(new Date(days[0]+'T12:00:00').getDay()+6)%7
   const now=today()
@@ -190,9 +195,7 @@ function scoreCalendar(days,selected) {
     const values=selected.map(k=>data.entries[d]?.[scoreKeys[k]]?.[0])
     const label=fmt(d)+' · '+values.map((v,i)=>names[i]+': '+(v===undefined?'–':v+1)).join(', ')
     const fill=!multi&&values[0]!==undefined?' style="background:'+shades[values[0]]+';color:#182026"':''
-    const faces=multi&&d<=now?'<span class="calendar-faces" aria-hidden="true">'+values.map((v,i)=>
-      v===undefined?'<i></i>':aspectFace(selected[i],v)
-    ).join('')+'</span>':''
+    const faces=multi&&d<=now?calendarFaces(selected,values):''
     return '<button title="'+label+'" aria-label="'+label+'" '+(d>now?'disabled ':d===now?'aria-current="date" ':'')+fill+
       ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+faces+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
   }).join('')

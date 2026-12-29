@@ -75,29 +75,74 @@ function choiceButtons(k) {
 }
 function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
-let originView=0, originScroll=0, historyLimit=28, historyObserver
-function returnToList() {
-  view=originView
-  editing=false
-  render()
-  scrollTo(0,originScroll)
+let originView=0, historyLimit=28, historyObserver
+let depth=0, pendingTab=null
+history.scrollRestoration='manual'
+
+// Keep the URL and diary contents out of the navigation state.
+function route(y=0) {
+  return {app:'Tagesform',view,day,editing,originView,depth,y,fullMonth}
 }
-function go(target) {
-  if(target!==2) editing=false
+function rememberPage() {
+  history.replaceState(route(scrollY),'')
+}
+function showPage(y=0,message='') {
+  render()
+  scrollTo(0,y)
+  if(message) $('#message').textContent=message
+}
+function restorePage(state) {
+  view=state.view
+  day=state.day
+  editing=state.editing
+  originView=state.originView
+  depth=state.depth
+  fullMonth=state.fullMonth
+  if(view===1&&!visibleScores.size) visibleScores=new Set(activeFocus())
+  showPage(state.y)
+}
+window.addEventListener('popstate',event=>{
+  const state=event.state
+  if(state?.app!=='Tagesform'||!data.focus) return
+  if(pendingTab) {
+    const {target,message}=pendingTab
+    pendingTab=null
+    depth=state.depth
+    go(target,message)
+  } else restorePage(state)
+})
+function go(target,message='') {
+  // Main tabs are siblings. Collapse any open detail/edit pages first.
+  const level=target===0?0:1
+  if(depth>level) {
+    pendingTab={target,message}
+    history.go(level-depth)
+    return
+  }
+  const push=level>depth
+  if(push) rememberPage()
+  editing=false
   if(target===1) { period=1; anchor=new Date(); visibleScores=new Set(activeFocus()) }
   view=target
-  render()
-  scrollTo(0,0)
+  depth=level
+  if(push) history.pushState(route(),'')
+  else history.replaceState(route(),'')
+  showPage(0,message)
 }
 function openDay(value,edit=false) {
   if(!value || value>today()) return
-  if(view!==2) {
-    originView=view
-    originScroll=scrollY
+  const push=view!==2 || (edit&&!editing&&!!data.entries[day])
+  if(push) {
+    rememberPage()
+    depth++
   }
+  if(view!==2) originView=view
   editing=edit
   day=value
-  go(2)
+  view=2
+  if(push) history.pushState(route(),'')
+  else history.replaceState(route(),'')
+  showPage()
 }
 function dayPicker() {
   const missing=[]
@@ -187,8 +232,7 @@ function saveEntry() {
     return
   }
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
-    go(0)
-    $('#message').textContent='Tag gespeichert.'
+    go(0,'Tag gespeichert.')
   }
 }
 function dayFaces(e) {
@@ -518,8 +562,7 @@ async function restoreBackup(file) {
   symptom=1
   drafts=structuredClone(copy.entries)
   day=today()
-  go(0)
-  $('#message').textContent='Backup wiederhergestellt.'
+  go(0,'Backup wiederhergestellt.')
 }
 async function checkUpdate(button) {
   const status=$('#update')
@@ -573,7 +616,7 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="returnToList()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if(view===4&&'IntersectionObserver' in window) {
     historyObserver=new IntersectionObserver(([item])=>{
       if(item.isIntersecting&&item.target.isConnected) moreHistory()
@@ -592,4 +635,9 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;installation()})
 if('serviceWorker' in navigator && location.protocol!=='file:') {
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;installation()}).catch(console.error)
 }
-render()
+if(data.focus&&history.state?.app==='Tagesform'&&history.state.depth>0) {
+  restorePage(history.state)
+} else {
+  history.replaceState(route(),'')
+  render()
+}

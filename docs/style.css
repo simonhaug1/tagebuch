@@ -258,7 +258,7 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .score-month small{font-size:12px}
 @media(max-width:355px){.score-key span{width:19px}.score-key{gap:2px}}
 .a nav{display:grid;grid-template-columns:4fr 4fr 6fr 6fr;gap:0;padding-inline:4px}
-.a nav button{font-size:clamp(10px,3vw,12px);padding-inline:0;min-width:0}
+.a nav button{font-size:clamp(11px,3.5vw,13px);padding-inline:0;min-width:0}
 .day-faces{display:flex;justify-content:space-evenly;gap:4px;margin:14px 0}
 .day-score{display:grid;justify-items:center;gap:3px;text-align:center;flex:1;max-width:145px}
 .day-score svg{width:52px;height:52px}

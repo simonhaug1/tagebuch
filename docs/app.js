@@ -148,7 +148,7 @@ function monthView() {
       (i+1)+(saved?icon(6):'')+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
-  const button=saved?'Eintrag ansehen':isToday?'Heute eintragen':'Eintrag nachtragen'
+  const button=saved?'Eintrag bearbeiten':isToday?'Heute eintragen':'Eintrag nachtragen'
   return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Voriger Monat" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
     '<h1>'+title+'</h1><button aria-label="Nächster Monat" '+(day.slice(0,7)===now.slice(0,7)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
@@ -156,7 +156,7 @@ function monthView() {
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
     (saved?dayPreview(saved):'')+
-    '<button class="cta" onclick="openDay(day)">'+icon(saved?0:4)+' '+button+'</button></div>'+
+    '<button class="cta" onclick="openDay(day,'+Boolean(saved)+')">'+icon(saved?5:4)+' '+button+'</button></div>'+
     '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
     (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
 }

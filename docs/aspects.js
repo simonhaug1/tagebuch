@@ -2,12 +2,14 @@ const kinds=['Gefühle','Aktivitäten','Besondere Ereignisse','Verdauung · Akti
 const presets=[
   ['Glücklich','Gereizt','Traurig','Entspannt','Dankbar','Nervös'],
   ['Sport','Spaziergang','Arbeit','Freunde treffen','Lesen'],
-  ['Geburtstag','Ausflug','Erfolg','Streit'],
+  ['Geburtstag','Ausflug','Ferien','Erfolg','Streit'],
   ['Sport','Spaziergang','Lange gesessen'],
   ['Im Restaurant gegessen','Reise','Spät gegessen']
 ]
 const rested=['Erschöpft','Etwas müde','Erholt','Sehr erholt']
-const routineKeys=['bedWeek','wakeWeek','bedEnd','wakeEnd']
+const weekdays=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']
+const routineKeys=weekdays.flatMap((_,i)=>['bed'+i,'wake'+i])
+const legacyKeys=['bedWeek','wakeWeek','bedEnd','wakeEnd']
 const validTime=t=>typeof t==='string'&&(!t||/^([01]\d|2[0-3]):[0-5]\d$/.test(t))
 const validTags=a=>Array.isArray(a)&&a.every(t=>typeof t==='string'&&t.trim()&&t.length<=60)&&new Set(a.map(optionKey)).size===a.length
 const validLibrary=a=>Array.isArray(a)&&[3,5].includes(a.length)&&a.every(validTags)
@@ -58,13 +60,39 @@ function deleteTag(i,j) {
   library[i].splice(j,1)
   if(persist({...data,library})) $(i>=3?'#gut-editor':'#tag-editor').innerHTML=manageTags(i>=3)
 }
+function routineTimes(i) {
+  return ['bed','wake'].map(k=>data.routine?.[k+i]??data.routine?.[k+(i<5?'Week':'End')]??'')
+}
 function routineForm() {
-  return '<div id="routine" onchange="saveRoutine()"><h2>Übliche Schlafzeiten</h2><p class="sub">Optional für die Nacht vor dem jeweiligen Aufwachtag.</p>'+
-    ['Montag bis Freitag','Samstag und Sonntag'].map((title,i)=>'<strong>'+title+'</strong><div class="times">'+
-      ['Zubettgehen','Aufstehen'].map((label,j)=>{
-        const key=routineKeys[i*2+j]
-        return '<label>'+label+'<input id="'+key+'" type="time" value="'+(data.routine?.[key]||'')+'"></label>'
-      }).join('')+'</div>').join('')+'</div>'
+  return '<div id="routine"><h2>Übliche Schlafzeiten</h2><p class="sub">Es zählt der Aufwachtag. Montag steht für die Nacht von Sonntag auf Montag.</p>'+
+    '<div class="routine-row"><span>Tag</span><span>Zubettgehen</span><span>Aufstehen</span></div>'+
+    weekdays.map((name,i)=>'<div class="routine-row"><strong>'+name.slice(0,2)+'</strong>'+
+      routineTimes(i).map((value,j)=>'<input type="time" onchange="saveRoutine()" id="'+routineKeys[i*2+j]+'" aria-label="'+name+' · '+(j?'Aufstehen':'Zubettgehen')+'" value="'+value+'">').join('')+'</div>').join('')+
+    '<label class="routine-source">Zeiten kopieren von <select id="sourceDay">'+weekdays.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'+
+    '<div class="tags"><button onclick="copyTimes(0,5)">Auf Mo–Fr</button><button onclick="copyTimes(5,7)">Auf Sa–So</button><button onclick="copyTimes(0,7)">Auf alle Tage</button></div><div role="status" id="routine-status"></div></div>'
+}
+function copyTimes(start,end) {
+  const source=Number($('#sourceDay').value)
+  const before=readRoutine()
+  const values=['bed','wake'].map(k=>before[k+source])
+  const status=$('#routine-status')
+  if(!values.every(Boolean)) {
+    status.textContent='Bitte für '+weekdays[source]+' beide Zeiten eintragen.'
+    return
+  }
+  for(let i=start;i<end;i++) {
+    $('#bed'+i).value=values[0]
+    $('#wake'+i).value=values[1]
+  }
+  if(!saveRoutine()) {
+    for(const k of routineKeys) $('#'+k).value=before[k]
+    return
+  }
+  status.innerHTML='Zeiten übernommen. <button class="action">Rückgängig</button>'
+  status.querySelector('button').onclick=()=>{
+    for(const k of routineKeys) $('#'+k).value=before[k]
+    saveRoutine()
+  }
 }
 // Align new scores with the zero-based, single-choice mood value.
 const scoreKeys={0:0,3:'sleepScore',2:'gutScore'}
@@ -94,8 +122,7 @@ function rate(k,j) {
   document.querySelectorAll('#rating'+k+' button')[j].focus({preventScroll:true})
 }
 function suggestedTimes(d) {
-  const weekend=[0,6].includes(new Date(d+'T12:00:00').getDay())
-  return routineKeys.slice(weekend?2:0,weekend?4:2).map(k=>data.routine?.[k]||'')
+  return routineTimes((new Date(d+'T12:00:00').getDay()+6)%7)
 }
 function timeMode(mode) {
   const e=current()

@@ -74,7 +74,7 @@ function choiceButtons(k) {
 }
 function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
-let originView=0, originScroll=0, historyLimit=14
+let originView=0, originScroll=0, historyLimit=28, historyObserver
 function returnToList() {
   view=originView
   editing=false
@@ -191,17 +191,25 @@ function dayPreview(e) {
   return dayFaces(e)+(items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
     (text?'<span class="day-note">'+esc(text)+'</span>':'')
 }
+function historyRows(offset,count) {
+  const date=new Date()
+  date.setHours(12,0,0,0)
+  date.setDate(date.getDate()-offset)
+  let rows=''
+  for(let i=offset;i<offset+count;i++,date.setDate(date.getDate()-1)) {
+    const d=dateKey(date), entry=data.entries[d]
+    const when=i===0?'Heute':i===1?'Gestern':fmt(d).split(',')[0]
+    rows+='<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small>'+icon(entry?2:4)+'</span>'+
+      (entry?dayPreview(entry):'<span>Kein Eintrag</span>')+'</button>'
+  }
+  return rows
+}
+function moreHistory() {
+  $('#older').insertAdjacentHTML('beforebegin',historyRows(historyLimit,28))
+  historyLimit+=28
+}
 function historyView() {
-  const dates=Object.keys(data.entries).sort().reverse()
-  const heading='<h1>Verlauf</h1>'
-  if(!dates.length) return heading+'<p class="sub">Deine gespeicherten Tage erscheinen hier.</p><button class="cta" onclick="go(0)">Zum Kalender</button>'
-  const yesterday=new Date()
-  yesterday.setDate(yesterday.getDate()-1)
-  const rows=dates.slice(0,historyLimit).map(d=>{
-    const when=d===today()?'Heute':d===dateKey(yesterday)?'Gestern':fmt(d).split(',')[0]
-    return '<button class="history-day" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small>'+icon(2)+'</span>'+dayPreview(data.entries[d])+'</button>'
-  }).join('')
-  return heading+rows+(dates.length>historyLimit?'<button class="action" onclick="historyLimit+=14;render()">Ältere Einträge anzeigen</button>':'')
+  return '<h1>Verlauf</h1>'+historyRows(0,historyLimit)+'<button id="older" class="action" onclick="moreHistory()">Ältere Tage anzeigen</button>'
 }
 function summary(e) {
   return dayFaces(e)+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
@@ -286,7 +294,9 @@ function readRoutine() {
   return Object.fromEntries(routineKeys.map(k=>[k,document.getElementById(k).value]))
 }
 function saveRoutine(){
-  if(data.focus&&persist({...data,routine:readRoutine()})) $('#focus-status').textContent='Schlafzeiten gespeichert.'
+  const ok=!data.focus||persist({...data,routine:readRoutine()})
+  $('#routine-status').textContent=ok?(data.focus?'Schlafzeiten gespeichert.':''):'Speichern nicht möglich.'
+  return ok
 }
 function applySettings() {
   const focus=chosenFocus()
@@ -320,6 +330,11 @@ function changeTheme(theme) {
   if(persist({...data,theme})) applyTheme()
 }
 const optionKey=text=>text.trim().replace(/\s+/g,' ').normalize().toLocaleLowerCase('de')
+function addHoliday(source) {
+  if(source.library&&!source.holidayPreset&&!source.library[2].some(t=>optionKey(t)==='ferien')) source.library[2].push('Ferien')
+  source.holidayPreset=true
+}
+addHoliday(data)
 function optionEditor(setup=false) {
   return (setup?'<div id="symptom-setup"><h2>Übliche Beschwerden</h2><p class="sub">Wähle deine Schnellauswahl. Du kannst sie später ändern.</p><input type="hidden" id="category" value="2">':'<details><summary>Eintragsoptionen<small>Übliche Beschwerden und Schlaf anpassen</small></summary><p class="sub">Wähle einen Bereich aus. Ausgeblendete Optionen bleiben im Verlauf und in der Auswertung erhalten.</p>'+
     '<select aria-label="Bereich" id="category" onchange="showOptions()">'+[2,3].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select>')+
@@ -448,9 +463,10 @@ function readBackup(text) {
     extra[k]=names
     hidden[k]=ids
   }
-  const library=copy.library??presets
+  const library=copy.library??structuredClone(presets)
   const routine=copy.routine??{}
-  if(!validLibrary(library)||!record(routine)||!Object.entries(routine).every(([k,v])=>routineKeys.includes(k)&&validTime(v))) throw Error()
+  if(!validLibrary(library)||!record(routine)||!Object.entries(routine).every(([k,v])=>(routineKeys.includes(k)||legacyKeys.includes(k))&&validTime(v))) throw Error()
+  addHoliday(copy)
   if(library.length===3) library.push(...structuredClone(presets.slice(3)))
   const restoredOptions=optionLists({extra})
   for(const [d,e] of Object.entries(copy.entries)) {
@@ -467,7 +483,7 @@ function readBackup(text) {
   }
   const lastBackup=copy.lastBackup||null
   if(lastBackup&&(!/^\d{4}-\d{2}-\d{2}$/.test(lastBackup)||dateKey(new Date(lastBackup+'T12:00:00'))!==lastBackup)) throw Error()
-  return {lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
+  return {holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
 }
 async function restoreBackup(file) {
   if(!file) return
@@ -528,6 +544,7 @@ async function installApp() {
 }
 function render() {
 
+  historyObserver?.disconnect()
   const back=view===2
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
   const nav=['Eintrag','Verlauf','Auswertungen','Einstellungen'].map((name,i)=>{
@@ -535,6 +552,12 @@ function render() {
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
   app.innerHTML='<header>'+(back?'<button onclick="returnToList()">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  if(view===4&&'IntersectionObserver' in window) {
+    historyObserver=new IntersectionObserver(([item])=>{
+      if(item.isIntersecting&&item.target.isConnected) moreHistory()
+    },{rootMargin:'500px'})
+    historyObserver.observe($('#older'))
+  }
   if($('#category')) showOptions()
   syncSetup()
 

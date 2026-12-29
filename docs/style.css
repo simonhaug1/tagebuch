@@ -267,3 +267,12 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .history-date svg{margin-left:auto;width:18px}
 .history-day .day-score svg{width:42px;height:42px}
 @media(max-width:365px){.day-score strong,.day-score small{font-size:11px}}
+.history-day.missing{background:color-mix(in srgb,var(--ink) 6%,transparent);padding:10px 12px;font-size:13px;color:#ced0d6}
+.light .history-day.missing{color:#555962}
+.missing .history-date{font-size:15px;margin-bottom:2px}
+.missing .history-date strong{font-weight:500}
+.routine-row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.routine-row input,.routine-source select{min-width:0;width:100%;padding:8px 4px;min-height:42px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:inherit;font:inherit}
+.routine-source{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0 8px;font-size:14px}
+.routine-source select{width:auto}
+#routine-status{font-size:14px;margin:8px 0}

@@ -190,14 +190,16 @@ function scoreCalendar(days,selected) {
     const values=selected.map(k=>data.entries[d]?.[scoreKeys[k]]?.[0])
     const label=fmt(d)+' · '+values.map((v,i)=>names[i]+': '+(v===undefined?'–':v+1)).join(', ')
     const fill=!multi&&values[0]!==undefined?' style="background:'+shades[values[0]]+';color:#182026"':''
-    const bands=multi&&d<=now?'<span class="bands">'+values.map(v=>'<i style="background:'+(shades[v]||'var(--rule)')+'"></i>').join('')+'</span>':''
+    const faces=multi&&d<=now?'<span class="calendar-faces" aria-hidden="true">'+values.map((v,i)=>
+      v===undefined?'<i></i>':aspectFace(selected[i],v)
+    ).join('')+'</span>':''
     return '<button title="'+label+'" aria-label="'+label+'" '+(d>now?'disabled ':d===now?'aria-current="date" ':'')+fill+
-      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+bands+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
+      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+faces+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
   }).join('')
-  return '<div class="score-month"><small>'+(multi?'Von links nach rechts · '+names.join(' / '):names[0])+'</small>'+
+  return '<div class="score-month'+(multi?' multi':'')+'"><small>'+(multi?'Von links nach rechts · '+names.join(' / '):names[0])+'</small>'+
     '<div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(first)+cells+'</div><div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
-    '<small>Grau · keine Bewertung</small></div>'
+    '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small></div>'
 }
 function comparison(buckets,title,days) {
   const series=focusAreas.map(k=>buckets.map(keys=>{

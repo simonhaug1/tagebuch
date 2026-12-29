@@ -248,8 +248,12 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .score-month .calendar{margin:10px 0 14px}
 .score-month button{padding:4px;min-height:43px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px}
 .score-month button[aria-current=date]{outline:2px solid var(--ink);outline-offset:1px}
-.bands{display:flex;gap:2px;margin:3px auto 1px;max-width:38px}
-.bands i{height:13px;flex:1;border-radius:3px}
+.score-month.multi .calendar{margin-inline:-10px;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.score-month.multi button{padding:5px 0;min-width:0}
+.calendar-faces{display:flex;justify-content:center;align-items:center;margin:4px auto 1px;min-height:18px}
+.score-month .calendar .calendar-faces>*{width:0;flex:1;min-width:0;max-width:21px;height:auto;aspect-ratio:1;margin:0}
+.calendar-faces i{display:grid;place-items:center}
+.calendar-faces i:before{content:'';width:35%;aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.38}
 .score-key{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:5px}
 .score-key span{border-radius:6px;font-size:13px;color:#182026;font-weight:600;width:24px;line-height:24px}
 .score-month small{font-size:12px}

@@ -80,7 +80,9 @@ section .action{display:block;padding:10px 0}
 .light :focus-visible,.light .a .list button:focus-visible{outline-color:#185a97}
 @media(max-width:360px){nav button{padding-inline:1px}}
 #app{overflow:clip}
-.a nav{position:sticky;bottom:0;background:var(--bg);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#app:has(footer){padding-bottom:0}
+.a footer{position:sticky;bottom:0;z-index:2;background:var(--bg)}
+.a nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
 section:last-of-type{padding-bottom:0}
 section:last-of-type .action{padding-block:8px}
 #new-option{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:10px;padding:12px;min-width:0;flex:1}
@@ -110,6 +112,13 @@ button:disabled{opacity:.4;cursor:default}
 .a .sky .sun{width:108px;margin:6px auto}
 .a .sky:has(.sun) h2,.a .sky:has(.sun) h1{margin:8px auto}
 .a .choices{margin:8px 0}
+main:has(.planner){padding-bottom:4px}
+.entry-action{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px 12px}
+.entry-action time{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.entry-action .cta{display:inline-flex;justify-content:center;align-items:center;gap:8px;margin:0;width:auto;min-height:54px;padding:12px 20px;font-weight:600}
+.entry-action .cta svg{flex:none}
+@media(max-width:355px){.entry-action{padding-inline:12px}.entry-action .cta{font-size:15px;padding-inline:14px}}
+html:has(.entry-action){scroll-padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 main:has(.tags) .cta{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));box-shadow:0 5px 15px #0002}
 .prefs{--panel:#36383d;--highlight:#a8d9ff;display:grid;gap:14px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
 .light .prefs{--panel:white;--highlight:#155992}
@@ -163,7 +172,6 @@ main:has(.tags) .cta{position:sticky;bottom:calc(78px + env(safe-area-inset-bott
 .legend small:last-child i{background:#ffce55;border:0}
 .selected-day{text-align:center;padding:22px 0 8px}
 .a .selected-day h2{margin:5px 0 0;font-size:21px}
-.selected-day .cta{margin-top:17px}
 .light .planner .empty:not([aria-current]),.light .legend small:nth-child(2) i{background:#e2e5ea;color:#343941}
 .light .planner .future{color:#343941}
 @media(max-width:360px){.planner{gap:5px}.planner button{font-size:14px;border-radius:8px}.legend small{font-size:12px}}
@@ -294,7 +302,6 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .a .legend{padding:2px 0 10px}
 .a .selected-day{padding:10px 0 4px}
 .selected-day .day-faces{margin:9px 0 0}
-.selected-day .cta{margin:12px 0 4px}
 @media(max-height:700px){
  .a .planner button{aspect-ratio:auto;height:36px}
  .selected-day .day-score svg{width:38px;height:38px}
@@ -306,7 +313,6 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .score-month .calendar svg>circle:first-child{stroke:#182e47;stroke-width:7}
 @media(max-height:740px){
  .a:has(.planner) header{padding-block:7px}
- .selected-day .cta{padding:11px;margin-top:8px}
 }
 @media(max-height:540px){
  .a:has(.planner) header{display:none}

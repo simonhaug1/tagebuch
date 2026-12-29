@@ -211,7 +211,6 @@ function monthView() {
       Number(d.slice(-2))+(saved?calendarFaces(focus,values):'')+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
-  const button=saved?'Eintrag bearbeiten':isToday?'Heute eintragen':'Eintrag nachtragen'
   return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · '+unit+'" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
     '<h1>'+title+'</h1><button aria-label="Vor · '+unit+'" '+(dates.includes(now)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
@@ -219,9 +218,16 @@ function monthView() {
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
     (saved?dayFaces(saved):'')+
-    '<button class="cta" onclick="openDay(day,'+Boolean(saved)+')">'+icon(saved?5:4)+' '+button+'</button>'+(saved?dayPreview(saved):'')+'</div>'+
+    (saved?dayPreview(saved):'')+'</div>'+
     '<div class="row date-actions"><button class="action" onclick="fullMonth=!fullMonth;render()">'+(fullMonth?'2 Wochen':'Ganzer Monat')+'</button><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
     (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
+}
+function entryAction() {
+  const saved=!!data.entries[day]
+  const label=saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
+  const date=new Date(day+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
+  return '<div class="entry-action"><time datetime="'+day+'">'+date+'</time>'+
+    '<button class="cta" aria-label="'+label+' · '+fmt(day)+'" onclick="openDay(day,'+saved+')">'+icon(saved?5:4)+label+'</button></div>'
 }
 function saveEntry() {
   const entry=structuredClone(current())
@@ -616,7 +622,7 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
   if(view===4&&'IntersectionObserver' in window) {
     historyObserver=new IntersectionObserver(([item])=>{
       if(item.isIntersecting&&item.target.isConnected) moreHistory()

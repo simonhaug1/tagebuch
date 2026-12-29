@@ -159,7 +159,7 @@ function extraSummary(e) {
     (e.bed?'<p>Zubettgehen · '+e.bed+'</p>':'')+(e.wake?'<p>Aufwachen · '+e.wake+'</p>':'')
 }
 
-let period=0,anchor=new Date()
+let period=1,anchor=new Date()
 let visibleScores=new Set()
 function toggleSeries(k) {
   if(!activeFocus().includes(k)) return
@@ -192,7 +192,7 @@ function scoreCalendar(days,selected) {
     const fill=!multi&&values[0]!==undefined?' style="background:'+shades[values[0]]+';color:#182026"':''
     const bands=multi&&d<=now?'<span class="bands">'+values.map(v=>'<i style="background:'+(shades[v]||'var(--rule)')+'"></i>').join('')+'</span>':''
     return '<button title="'+label+'" aria-label="'+label+'" '+(d>now?'disabled ':d===now?'aria-current="date" ':'')+fill+
-      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+bands+'</button>'
+      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+bands+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
   }).join('')
   return '<div class="score-month"><small>'+(multi?'Von links nach rechts · '+names.join(' / '):names[0])+'</small>'+
     '<div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
@@ -226,9 +226,11 @@ function comparison(buckets,title,days) {
     if(!activeFocus().includes(k)) return ''
     const on=visibleScores.has(k)
     const scores=days.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
-    const mean=scores.length?(1+scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1).replace('.',','):'–'
+    const average=scores.reduce((a,b)=>a+b,0)/scores.length
+    const smile=on&&scores.length?aspectFace(k,Math.round(average)):''
+    const mean=scores.length?(1+average).toFixed(1).replace('.',','):'–'
     return '<button type="button" id="series-'+k+'" class="s'+i+'" aria-pressed="'+on+'" aria-disabled="'+(on&&visibleScores.size===1)+'" onclick="toggleSeries('+k+')"><b>'+labels[k]+'</b>'+
-      (on?'<strong>Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small>':'<span>Einblenden</span>')+'</button>'
+      (on?'<strong>'+smile+' Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small>':'<span>Einblenden</span>')+'</button>'
   }).join('')
   const selected=focusAreas.filter(k=>visibleScores.has(k))
   const shown=series.filter((_,i)=>visibleScores.has(focusAreas[i]))

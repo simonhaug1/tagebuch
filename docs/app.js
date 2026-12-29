@@ -83,7 +83,7 @@ function returnToList() {
 }
 function go(target) {
   if(target!==2) editing=false
-  if(target===1) { period=0; anchor=new Date(); visibleScores=new Set(activeFocus()) }
+  if(target===1) { period=1; anchor=new Date(); visibleScores=new Set(activeFocus()) }
   view=target
   render()
   scrollTo(0,0)
@@ -125,8 +125,20 @@ function selectDate(value) {
   day=value
   render()
 }
+let fullMonth=false
+function fortnight(dayKey) {
+  const start=new Date(today()+'T12:00:00')
+  start.setDate(start.getDate()-(start.getDay()+6)%7-7)
+  const distance=(Date.parse(dayKey)-Date.parse(dateKey(start)))/86400000
+  start.setDate(start.getDate()+14*Math.floor(distance/14))
+  return Array.from({length:14},(_,i)=>dateKey(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i,12)))
+}
 function moveMonth(delta) {
   const d=new Date(day+'T12:00:00')
+  if(!fullMonth) {
+    d.setDate(d.getDate()+14*delta)
+    return selectDate(dateKey(d)>today()?today():dateKey(d))
+  }
   d.setMonth(d.getMonth()+delta,1)
   const key=dateKey(d)
   if(key<=today()) selectDate(key.slice(0,7)===today().slice(0,7)?today():key)
@@ -135,29 +147,31 @@ function monthView() {
   const now=today(), selected=new Date(day+'T12:00:00')
   const y=selected.getFullYear(),m=selected.getMonth()
   const count=new Date(y,m+1,0).getDate()
-  const offset=(new Date(y,m,1).getDay()+6)%7
-  const title=selected.toLocaleDateString('de-DE',{month:'long',year:'numeric'})
-  const dates=Array.from({length:count},(_,i)=>dateKey(new Date(y,m,i+1,12)))
+  const offset=fullMonth?(new Date(y,m,1).getDay()+6)%7:0
+  const dates=fullMonth?Array.from({length:count},(_,i)=>dateKey(new Date(y,m,i+1,12))):fortnight(day)
+  const short=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
+  const title=fullMonth?selected.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):short(dates[0])+' – '+short(dates[13])
+  const unit=fullMonth?'Monat':'zwei Wochen'
   const done=dates.filter(d=>data.entries[d]).length
-  const grid=dates.map((d,i)=>{
+  const grid=dates.map(d=>{
     const saved=!!data.entries[d],future=d>now
     const status=saved?'eingetragen':future?'zukünftig':'offen'
     return '<button class="'+(saved?'done':future?'future':'empty')+'" '+
       (d===now?'aria-current="date" ':'')+(future?'disabled ':'')+
       'aria-pressed="'+(d===day)+'" aria-label="'+fmt(d)+', '+status+'" onclick="selectDate(&quot;'+d+'&quot;)">'+
-      (i+1)+(saved?icon(6):'')+'</button>'
+      Number(d.slice(-2))+(saved?icon(6):'')+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
   const button=saved?'Eintrag bearbeiten':isToday?'Heute eintragen':'Eintrag nachtragen'
-  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Voriger Monat" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
-    '<h1>'+title+'</h1><button aria-label="Nächster Monat" '+(day.slice(0,7)===now.slice(0,7)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
+  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · '+unit+'" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
+    '<h1>'+title+'</h1><button aria-label="Vor · '+unit+'" '+(dates.includes(now)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(offset)+grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
-    (saved?dayPreview(saved):'')+
-    '<button class="cta" onclick="openDay(day,'+Boolean(saved)+')">'+icon(saved?5:4)+' '+button+'</button></div>'+
-    '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
+    (saved?dayFaces(saved):'')+
+    '<button class="cta" onclick="openDay(day,'+Boolean(saved)+')">'+icon(saved?5:4)+' '+button+'</button>'+(saved?dayPreview(saved):'')+'</div>'+
+    '<div class="row date-actions"><button class="action" onclick="fullMonth=!fullMonth;render()">'+(fullMonth?'2 Wochen':'Ganzer Monat')+'</button><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
     (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
 }
 function saveEntry() {
@@ -188,7 +202,7 @@ function dayPreview(e) {
     ...(e.tags3||[]),...(e.tags4||[])
   ].filter(Boolean)
   const text=[e.note,e.moodText].filter(Boolean).join(' · ')
-  return dayFaces(e)+(items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
+  return (items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
     (text?'<span class="day-note">'+esc(text)+'</span>':'')
 }
 function historyRows(offset,count) {
@@ -199,8 +213,12 @@ function historyRows(offset,count) {
   for(let i=offset;i<offset+count;i++,date.setDate(date.getDate()-1)) {
     const d=dateKey(date), entry=data.entries[d]
     const when=i===0?'Heute':i===1?'Gestern':fmt(d).split(',')[0]
-    rows+='<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small>'+icon(entry?2:4)+'</span>'+
-      (entry?dayPreview(entry):'<span>Kein Eintrag</span>')+'</button>'
+    const faces=focusAreas.map(k=>{
+      const j=entry?.[scoreKeys[k]]?.[0]
+      return j===undefined?'':'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
+    }).join('')
+    rows+='<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small></span><span class="history-summary">'+
+      (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span><span class="history-faces">'+faces+'</span>'+icon(2)+'</button>'
   }
   return rows
 }

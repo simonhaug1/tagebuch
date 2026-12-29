@@ -32,12 +32,6 @@ Unter **Eintrag** siehst du direkt unter dem Kalender die Smileys, Bewertungen u
 
 Im Monat und Jahr vergleicht Tagesform die Stimmung nach gutem (4–5) und schlechtem Schlaf (1–2), wenn beide Aspekte sichtbar sind. Für Verdauung zählen nur Tage mit ausdrücklichen Angaben zu Beschwerden und Aktivitäten. Die App vergleicht Tage mit „Sport“ mit Tagen, an denen ausschliesslich andere Aktivitäten erfasst wurden. Im Monat siehst du auch die Änderung zum Vormonat auf Basis der jeweils vorhandenen Bewertungen. Jede Gruppe braucht mindestens fünf passende Tage. Die Vergleiche zeigen Zusammenhänge, keine Ursachen.
 
-## Tägliche Erinnerung
-
-Unter **Einstellungen → Tägliche Erinnerung** kannst du eine lokale Uhrzeit wählen. Die geöffnete App prüft regelmässig, ob der heutige Eintrag fehlt. Wenn dein Browser Benachrichtigungen erlaubt, kann Tagesform eine Systemmeldung anzeigen. Im Hintergrund kann sich die Prüfung verzögern. Bei geschlossener App läuft sie nicht.
-
-Für eine tägliche Erinnerung auch bei geschlossener App kannst du die Kalenderdatei importieren. Der Termin enthält keine Einträge, kennt deinen Speicherstand aber auch nicht. Ändere oder lösche ihn direkt im Kalender.
-
 ## Ernährung und Verdauung vergleichen
 
 Für frühere Einträge mit Ernährungsangaben bleibt der Vergleich verfügbar. Wenn Verdauung eingeblendet ist, wähle unter **Auswertungen → Frühere Ernährungsangaben vergleichen** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.

@@ -24,7 +24,12 @@ let data = {focus:null,entries:{}}
 let blocked = false
 try {
   const raw = localStorage.getItem(key)
-  if(raw) data = JSON.parse(raw)
+  if(raw) {
+    data = JSON.parse(raw)
+    // Omit retired settings from subsequent saves and backups.
+    delete data.dailyAt
+    delete data.preferredTime
+  }
 } catch { blocked = true }
 const editable=[1,2,3,4,5,6]
 function optionLists(source) {
@@ -233,10 +238,6 @@ function saveEntry() {
     return
   }
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
-    if(day===today()&&systemAlerts()&&location.protocol!=='file:') {
-      navigator.serviceWorker.ready.then(reg=>reg.getNotifications({tag:'daily-tagesform'}))
-        .then(items=>items.forEach(item=>item.close())).catch(()=>{})
-    }
     go(0,'Tag gespeichert.')
   }
 }
@@ -515,7 +516,7 @@ function settings() {
     '</div></section><section><h2>Tagebuch</h2>'+
     '<details><summary>Stimmung<small>Gefühle, Aktivitäten und Ereignisse</small></summary><div id="tag-editor">'+manageTags()+'</div></details>'+
     '<details><summary>Schlaf<small>Schlafzeiten und Schlafqualität</small></summary>'+routineForm()+optionEditor(false,3)+'</details>'+
-    '<details><summary>Verdauung<small>Beschwerden, Aktivitäten und Ereignisse</small></summary>'+optionEditor()+'<div id="gut-editor">'+manageTags(true)+'</div></details></section>'+reminderSettings()+
+    '<details><summary>Verdauung<small>Beschwerden, Aktivitäten und Ereignisse</small></summary>'+optionEditor()+'<div id="gut-editor">'+manageTags(true)+'</div></details></section>'+
     '<section><h2>Daten &amp; Backup</h2><p class="sub">'+count+(count===1?' Eintrag':' Einträge')+' · Nur in diesem Browserprofil</p>'+
     '<small id="last-export">'+exportStatus()+'</small>'+
     '<label class="check">Monatliche Erinnerung<input type="checkbox" role="switch" '+(data.remind===false?'':'checked')+' onchange="setReminder(this)"></label>'+
@@ -528,65 +529,6 @@ function settings() {
     '<section><div class="row"><h2>Tagesform</h2><strong>Version '+VERSION+'</strong></div><div class="row sub"><span>Offline-Funktion</span><strong id="connection"></strong></div>'+
     '<button class="secondary" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section></div>'
 }
-function reminderSettings(){
-  const time=data.dailyAt||data.preferredTime||'21:00'
-  return '<section><h2>Tägliche Erinnerung</h2>'+
-    '<label class="check">An offene Tage erinnern<input type="checkbox" role="switch" id="daily-on" '+(data.dailyAt?'checked':'')+' onchange="setDailyReminder(true)"></label>'+
-    '<label class="row reminder-time">Uhrzeit<input type="time" id="daily-time" value="'+time+'" onchange="setDailyReminder(false)"></label>'+
-    '<small>Nur wenn heute noch kein Eintrag vorliegt. Tagesform muss geöffnet sein. Im Hintergrund kann sich die Erinnerung verzögern.</small>'+
-    '<p role="status" id="daily-status"></p><details><summary>Im Kalender erinnern</summary><p class="sub">Importiere den täglichen Termin in deinen Kalender. Er erinnert auch bei geschlossener App und an Tagen mit Eintrag. Ändere oder lösche die Serie direkt im Kalender.</p>'+
-    '<button class="secondary" onclick="calendarReminder()">Kalenderdatei laden</button></details></section>'
-}
-async function setDailyReminder(ask){
-  const box=$('#daily-on'), time=$('#daily-time')
-  if(!time.value)time.value=data.dailyAt||'21:00'
-  const dailyAt=box.checked?time.value:''
-  if(!persist({...data,dailyAt,preferredTime:time.value})){box.checked=!!data.dailyAt;return}
-  if(ask&&dailyAt&&'Notification' in window&&'serviceWorker' in navigator&&Notification.permission==='default'){
-    try{await Notification.requestPermission()}catch{}
-  }
-  const status=$('#daily-status')
-  if(status)status.textContent=!data.dailyAt?'Erinnerung aus.':systemAlerts()?'Erinnerung um '+data.dailyAt+' Uhr aktiviert.':'Hinweis nur innerhalb der App.'
-  checkDailyReminder()
-}
-function systemAlerts(){
-  return 'Notification' in window&&Notification.permission==='granted'&&'serviceWorker' in navigator
-}
-function calendarReminder(){
-  const time=$('#daily-time').value||'21:00'
-  const start=today().replaceAll('-','')+'T'+time.replace(':','')+'00'
-  const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
-  const url=new URL('./',location.href)
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tagesform//DE','BEGIN:VEVENT','UID:daily-tagesform@'+url.hostname,
-    'DTSTAMP:'+stamp,'DTSTART:'+start,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Tagesform öffnen','URL:'+url.href,
-    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Tagesform öffnen','END:VALARM','END:VEVENT','END:VCALENDAR','']
-  const a=document.createElement('a')
-  a.download='Tagesform-Erinnerung.ics'
-  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}))
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-}
-function reminderDue(now=new Date()){
-  return data.focus&&data.dailyAt&&!data.entries[dateKey(now)]&&now.toTimeString().slice(0,5)>=data.dailyAt
-}
-let alerted=''
-async function checkDailyReminder(){
-  const banner=$('#daily-reminder')
-  const due=reminderDue()
-  if(banner)banner.hidden=!due||view===2
-  if(!due||!systemAlerts()||alerted===today()||location.protocol==='file:')return
-  alerted=today()
-  try{
-    if(localStorage.getItem(key+':alerted')===alerted)return
-    const registration=await navigator.serviceWorker.ready
-    if(reminderDue()&&alerted===today()){
-      await registration.showNotification('Tagesform',{body:'Wie war dein Tag?',tag:'daily-tagesform',icon:'./icon-192.png'})
-      localStorage.setItem(key+':alerted',alerted)
-    }
-  }catch{if($('#daily-status'))$('#daily-status').textContent='Hinweis nur innerhalb der App.'}
-}
-setInterval(checkDailyReminder,30000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDailyReminder()})
 function backupDue() {
   const first=Object.keys(data.entries).sort()[0]
   if(!first||data.remind===false) return false
@@ -665,8 +607,7 @@ function readBackup(text) {
   }
   const lastBackup=copy.lastBackup||null
   if(lastBackup&&(!/^\d{4}-\d{2}-\d{2}$/.test(lastBackup)||dateKey(new Date(lastBackup+'T12:00:00'))!==lastBackup)) throw Error()
-  const dailyAt=validTime(copy.dailyAt)?copy.dailyAt:''
-  return {dailyAt,preferredTime:validTime(copy.preferredTime)?copy.preferredTime:dailyAt,holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
+  return {holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
 }
 async function restoreBackup(file) {
   if(!file) return
@@ -741,8 +682,6 @@ function render() {
   syncSetup()
 
   if(view===0&&backupDue()) $('main').insertAdjacentHTML('afterbegin','<button class="remind" onclick="go(3);document.getElementById(&quot;last-export&quot;).scrollIntoView()">Monatliches Backup fällig · Zu den Einstellungen</button>')
-  if(data.focus&&view!==2) $('main').insertAdjacentHTML('afterbegin','<button id="daily-reminder" class="remind" hidden onclick="openDay(today())">Heute fehlt noch dein Eintrag · Jetzt eintragen</button>')
-  checkDailyReminder()
   applyTheme()
   installation()
 }

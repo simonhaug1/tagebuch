@@ -340,7 +340,7 @@ header .brand svg{width:25px;height:25px}
 .entry-action .save-day{flex-shrink:0}
 .a #message.saved-status{position:fixed;bottom:calc(166px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#98e2c2;color:#14392d;display:flex;gap:6px;align-items:center;white-space:nowrap;border-radius:24px;padding:10px 16px;z-index:3;pointer-events:none}
 .search-row,.filter-row{display:flex;align-items:center;gap:8px}
-.search-row input,.search-row select,.reminder-time input{min-width:0;background:transparent;border:1px solid var(--rule);color:inherit;border-radius:10px;padding:10px 8px;font-size:15px;min-height:44px}
+.search-row input,.search-row select{min-width:0;background:transparent;border:1px solid var(--rule);color:inherit;border-radius:10px;padding:10px 8px;font-size:15px;min-height:44px}
 .search-row input{flex:1}
 .search-row select{max-width:46%}
 .filter-row{justify-content:space-between}
@@ -351,9 +351,6 @@ header .brand svg{width:25px;height:25px}
 .observation{border-top:1px solid var(--rule);padding:12px 0}
 .observation p{font-size:15px;margin-top:4px}
 .prefs [data-options] h2{font-size:17px;margin:20px 0 6px}
-.reminder-time{margin:14px 0}
-#daily-status{font-size:14px;margin-top:8px}
-#daily-reminder{margin-bottom:12px;color:var(--ink)}
 @media(max-width:355px){.entry-action .save-day{padding-inline:10px;font-size:14px}.entry-action .action{font-size:13px}.quick .rating svg{width:36px}}
 @media(max-height:700px){.quick .aspect{padding:4px 0}.quick .rating svg{width:36px}}
 .search-row input::placeholder{color:inherit;opacity:.8}

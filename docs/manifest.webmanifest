@@ -1,5 +1,5 @@
 {
-  "name":"Tagwerk – Mein Tagebuch","short_name":"Tagwerk","lang":"de",
+  "name":"Tagesform","short_name":"Tagesform","lang":"de",
   "id":"./","start_url":"./","scope":"./","display":"standalone",
   "theme_color":"#414348","background_color":"#414348",
   "icons":[

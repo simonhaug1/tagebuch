@@ -325,3 +325,6 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
  .planner .calendar-faces>*{max-width:17px}
  .a .planner{margin-block:3px 6px}
 }
+
+header .brand{display:inline-flex;align-items:center;gap:8px;line-height:1.4}
+header .brand svg{width:25px;height:25px}

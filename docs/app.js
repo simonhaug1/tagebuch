@@ -18,6 +18,7 @@ const dateKey = date => date.toLocaleDateString('sv-SE')
 const today = () => dateKey(new Date())
 const fmt = day => new Date(day+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})
 const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+// Keep the original storage key so installed clients retain their entries.
 const key = 'tagwerk-v1:' + location.pathname.replace(/index\.html$/, '')
 let data = {focus:null,entries:{}}
 let blocked = false
@@ -422,8 +423,8 @@ function settings() {
     '<button class="cta" onclick="downloadBackup()">JSON · Vollständiges Backup</button><p class="sub">Alle gespeicherten Tage und Einstellungen zur Wiederherstellung.</p>'+
     '<button class="secondary" onclick="exportCsv()">CSV · Für Excel</button><p class="sub">Ein Tag pro Zeile zur Auswertung. Die Backup-Erinnerung bleibt unverändert.</p>'+
     '<small>Beide Dateien sind unverschlüsselt. Bewahre sie sicher auf.</small></dialog>'+
-    '<details><summary>Backup wiederherstellen</summary><p class="sub">Eine Tagwerk-JSON-Datei ersetzt nach Bestätigung deine lokalen Einträge und Einstellungen.</p>'+restore+'</details></section>'+
-    '<section><div class="row"><h2>App</h2><strong>Version '+VERSION+'</strong></div><div class="row sub"><span>Offline-Funktion</span><strong id="connection"></strong></div>'+
+    '<details><summary>Backup wiederherstellen</summary><p class="sub">Wenn du bestätigst, ersetzt das JSON-Backup deine lokalen Einträge und Einstellungen.</p>'+restore+'</details></section>'+
+    '<section><div class="row"><h2>Tagesform</h2><strong>Version '+VERSION+'</strong></div><div class="row sub"><span>Offline-Funktion</span><strong id="connection"></strong></div>'+
     '<button class="secondary" onclick="checkUpdate(this)">Nach Updates suchen</button><div role="status" id="update"></div><div id="install"></div></section></div>'
 }
 function backupDue() {
@@ -445,14 +446,14 @@ function setReminder(box) {
 function download(blob,suffix) {
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
-  link.download='Tagwerk-'+today()+suffix
+  link.download='Tagesform-'+today()+suffix
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
   $('#exports').close()
 }
 function downloadBackup() {
   const snapshot={...data,lastBackup:today()}
-  download(new Blob([JSON.stringify({format:'Tagwerk-1',data:snapshot},null,2)],{type:'application/json'}),'.json')
+  download(new Blob([JSON.stringify({format:'Tagesform-1',data:snapshot},null,2)],{type:'application/json'}),'.json')
   if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
 }
 function exportCsv() {
@@ -472,7 +473,7 @@ function readBackup(text) {
   const {format,data:copy}=JSON.parse(text)
   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
   const validList=(a,max)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<max)
-  if(format!=='Tagwerk-1'||!validList(copy.focus,6)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
+  if(!['Tagesform-1','Tagwerk-1'].includes(format)||!validList(copy.focus,6)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
   const extra={},hidden={}
   for(const k of editable) {
     const names=copy.extra?.[k]??[]
@@ -510,7 +511,7 @@ async function restoreBackup(file) {
   if(!file) return
   let copy
   try { copy=readBackup(await file.text()) }
-  catch { $('#message').textContent='Ungültiges Backup. Wähle eine Tagwerk-JSON-Datei.';return }
+  catch { $('#message').textContent='Ungültiges Backup. Wähle ein vollständiges JSON-Backup aus Tagesform.';return }
   if(!confirm('Backup mit '+Object.keys(copy.entries).length+' Tagen wiederherstellen? Alle bisherigen Einträge, Entwürfe und Einstellungen werden ersetzt.')) return
   if(!persist(copy)) return
   food=0
@@ -537,7 +538,7 @@ async function checkUpdate(button) {
       worker.addEventListener('statechange',check)
       check()
     })
-    if(!reg.waiting) {status.textContent='Tagwerk ist aktuell.';return}
+    if(!reg.waiting) {status.textContent='Tagesform ist aktuell.';return}
     status.textContent='Update verfügbar. Beim Neustart gehen ungespeicherte Änderungen verloren.'
     const restart=document.createElement('button')
     restart.className='action'
@@ -554,7 +555,7 @@ async function checkUpdate(button) {
 function installation() {
   if(!$('#install')) return
   $('#connection').textContent=offlineReady?'Bereit':'Noch nicht bereit'
-  $('#install').innerHTML=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':installPrompt?'<button class="action" onclick="installApp()">Tagwerk installieren</button>':'<p class="sub">'+(location.protocol==='file:'?'Zum Installieren über HTTPS oder localhost öffnen.':'Falls verfügbar, im Browsermenü „App installieren“ wählen. Auf dem iPhone in Safari über „Teilen“ zum Home-Bildschirm hinzufügen.')+'</p>'
+  $('#install').innerHTML=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':installPrompt?'<button class="action" onclick="installApp()">Tagesform installieren</button>':'<p class="sub">'+(location.protocol==='file:'?'Zum Installieren über HTTPS oder localhost öffnen.':'Falls verfügbar, im Browsermenü „App installieren“ wählen. Auf dem iPhone in Safari über „Teilen“ zum Home-Bildschirm hinzufügen.')+'</p>'
 }
 async function installApp() {
   if(!installPrompt) return
@@ -572,7 +573,7 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="returnToList()">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="returnToList()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if(view===4&&'IntersectionObserver' in window) {
     historyObserver=new IntersectionObserver(([item])=>{
       if(item.isIntersecting&&item.target.isConnected) moreHistory()

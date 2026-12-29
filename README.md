@@ -1,8 +1,8 @@
-# Tagwerk
+# Tagesform
 
-[**Tagebuch öffnen**](https://simonhaug1.github.io/tagebuch/)
+[**Tagesform öffnen**](https://simonhaug1.github.io/tagebuch/)
 
-Tagwerk ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf findest du deine Einträge nach Datum sortiert.
+Tagesform ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf findest du deine Einträge nach Datum sortiert.
 
 Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installieren und funktioniert auch offline. Du brauchst kein Konto.
 
@@ -34,16 +34,18 @@ Für frühere Einträge mit Ernährungsangaben bleibt der Vergleich verfügbar. 
 | **Mit** | Du hast Milchprodukte ausgewählt. |
 | **Ohne** | Du hast andere Lebensmittel ausgewählt und Milchprodukte nicht angekreuzt. |
 
-Tagwerk berücksichtigt die letzten **14 Tage** einschließlich heute. Nur Tage mit Angaben zu Lebensmitteln und Verdauung zählen. Wenn du keine Beschwerden hattest, wähle **Keine Beschwerden**. Eine leere Auswahl lässt den Tag aus dem Vergleich heraus.
+Tagesform berücksichtigt die letzten **14 Tage** einschließlich heute. Nur Tage mit Angaben zu Lebensmitteln und Verdauung zählen. Wenn du keine Beschwerden hattest, wähle **Keine Beschwerden**. Eine leere Auswahl lässt den Tag aus dem Vergleich heraus.
 
 Die Auswertung vergleicht Angaben vom selben Tag. Sie kann Hinweise auf Muster geben, aber keine Unverträglichkeit nachweisen.
 
 ## Installieren und offline nutzen
 
-Öffne [Tagwerk](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Einstellungen** die Meldung **Offline-Funktion · Bereit** erscheint, kannst du die App auch ohne Netz öffnen.
+Öffne [Tagesform](https://simonhaug1.github.io/tagebuch/) zunächst mit Internetverbindung. Sobald unter **Einstellungen** die Meldung **Offline-Funktion · Bereit** erscheint, kannst du die App auch ohne Netz öffnen.
 
-- **Android und Desktop** — Wähle unter **Einstellungen** die Schaltfläche **Tagwerk installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
+- **Android und Desktop** — Wähle unter **Einstellungen** die Schaltfläche **Tagesform installieren**, falls dein Browser sie anbietet. Alternativ findest du die Installation je nach Browser im Menü.
 - **iPhone und iPad** — Öffne die App in Safari und wähle **Teilen → Zum Home-Bildschirm**.
+
+Bereits installiert? Öffne **Einstellungen → Nach Updates suchen**. Deine Einträge bleiben am selben Speicherort. Auch ältere JSON-Backups lassen sich weiterhin einlesen. Der angezeigte Name auf dem Startbildschirm kann je nach Gerät erst später wechseln.
 
 ## Einstellungen
 
@@ -57,7 +59,7 @@ Unter **Eintragsoptionen** kannst du eigene Antworten für Schlaf und Verdauung 
 
 ## Wo bleiben meine Daten?
 
-Tagwerk speichert deine Einträge und Schwerpunkte im lokalen Browserspeicher (`localStorage`). Die App überträgt deine Einträge weder an GitHub noch an einen eigenen Server. Sie synchronisiert sie auch nicht zwischen Geräten oder Browserprofilen.
+Tagesform speichert deine Einträge und Schwerpunkte im lokalen Browserspeicher (`localStorage`). Die App überträgt deine Einträge weder an GitHub noch an einen eigenen Server. Sie synchronisiert sie auch nicht zwischen Geräten oder Browserprofilen.
 
 **Wenn du die Websitedaten löschst, gehen deine Einträge verloren.** Es gibt keine automatische Sicherung und keine zusätzliche Verschlüsselung durch die App. Wer Zugriff auf dein Browserprofil hat, kann die Einträge lesen.
 
@@ -75,4 +77,4 @@ python -m http.server 8175 --bind 127.0.0.1 --directory docs
 
 GitHub Pages veröffentlicht den Ordner [`docs/`](docs/) aus dem Branch `main`. Bei Änderungen an der App erhöhe die Cache-Version in [`docs/version.js`](docs/version.js). Ergänze neue Dateien, die offline verfügbar sein sollen, in der Liste `files`.
 
-Lade die veröffentlichte App einmal online, schließe alle offenen Tagwerk-Fenster und -Tabs und öffne die App erneut, damit der neue Service Worker übernehmen kann.
+Lade die veröffentlichte App einmal online, schließe alle offenen Tagesform-Fenster und -Tabs und öffne die App erneut, damit der neue Service Worker übernehmen kann.

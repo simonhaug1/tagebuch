@@ -253,7 +253,7 @@ function stats() {
   }
   const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
-  let html='<h1>Verlauf</h1>'+controls+comparison(buckets,title,days)
+  let html='<h1>Auswertungen</h1>'+controls+comparison(buckets,title,days)
   if(visibleScores.has(0)) {
     if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)
     if(rows.some(e=>score(e)&&e.tags1?.length)) html+='<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)

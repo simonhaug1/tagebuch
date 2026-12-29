@@ -74,6 +74,13 @@ function choiceButtons(k) {
 }
 function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
+let originView=0, originScroll=0, historyLimit=14
+function returnToList() {
+  view=originView
+  editing=false
+  render()
+  scrollTo(0,originScroll)
+}
 function go(target) {
   if(target!==2) editing=false
   if(target===1) { period=0; anchor=new Date(); visibleScores=new Set(activeFocus()) }
@@ -83,6 +90,10 @@ function go(target) {
 }
 function openDay(value,edit=false) {
   if(!value || value>today()) return
+  if(view!==2) {
+    originView=view
+    originScroll=scrollY
+  }
   editing=edit
   day=value
   go(2)
@@ -144,6 +155,7 @@ function monthView() {
     '<span></span>'.repeat(offset)+grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+
+    (saved?dayPreview(saved):'')+
     '<button class="cta" onclick="openDay(day)">'+icon(saved?0:4)+' '+button+'</button></div>'+
     '<div class="row date-actions"><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
     (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
@@ -161,11 +173,38 @@ function saveEntry() {
     $('#message').textContent='Tag gespeichert.'
   }
 }
-function summary(e) {
-  return focusAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
+function dayFaces(e) {
+  const faces=focusAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
     const j=e[scoreKeys[k]][0]
-    return '<p>'+labels[k]+' · '+(j+1)+'/5 · '+options[0][j]+'</p>'
-  }).join('')+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
+    return '<span class="day-score">'+aspectFace(k,j)+'<small>'+labels[k]+'</small><strong>'+options[0][j]+' · '+(j+1)+'/5</strong></span>'
+  }).join('')
+  return faces?'<span class="day-faces">'+faces+'</span>':''
+}
+function dayPreview(e) {
+  const items=[
+    ...(e.tags0||[]),...(e.tags1||[]),...(e.tags2||[]),e.rest,
+    [e.bed,e.wake].filter(Boolean).join(' – '),
+    ...[2,3,1,6,4,5].flatMap(k=>(e[k]||[]).map(j=>options[k][j])),
+    ...(e.tags3||[]),...(e.tags4||[])
+  ].filter(Boolean)
+  const text=[e.note,e.moodText].filter(Boolean).join(' · ')
+  return dayFaces(e)+(items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
+    (text?'<span class="day-note">'+esc(text)+'</span>':'')
+}
+function historyView() {
+  const dates=Object.keys(data.entries).sort().reverse()
+  const heading='<h1>Verlauf</h1>'
+  if(!dates.length) return heading+'<p class="sub">Deine gespeicherten Tage erscheinen hier.</p><button class="cta" onclick="go(0)">Zum Kalender</button>'
+  const yesterday=new Date()
+  yesterday.setDate(yesterday.getDate()-1)
+  const rows=dates.slice(0,historyLimit).map(d=>{
+    const when=d===today()?'Heute':d===dateKey(yesterday)?'Gestern':fmt(d).split(',')[0]
+    return '<button class="history-day" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small>'+icon(2)+'</span>'+dayPreview(data.entries[d])+'</button>'
+  }).join('')
+  return heading+rows+(dates.length>historyLimit?'<button class="action" onclick="historyLimit+=14;render()">Ältere Einträge anzeigen</button>':'')
+}
+function summary(e) {
+  return dayFaces(e)+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
     extraSummary(e)+(e.note?'<p>'+esc(e.note)+'</p>':'')
 }
 function entryView() {
@@ -491,8 +530,11 @@ function render() {
 
   const back=view===2
   const date='<label class="datepick">'+icon(0)+' '+day.split('-').reverse().join('.')+'<input type="date" aria-label="Datum" value="'+day+'" max="'+today()+'" onchange="openDay(this.value)"></label>'
-  const nav=['Eintrag','Verlauf','Einstellungen'].map((name,i)=>'<button aria-current="'+((view===2?0:view)===i)+'" onclick="go('+[0,1,3][i]+')">'+icon([0,7,8][i])+name+'</button>').join('')
-  app.innerHTML='<header>'+(back?'<button onclick="go(0)">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
+  const nav=['Eintrag','Verlauf','Auswertungen','Einstellungen'].map((name,i)=>{
+    const target=[0,4,1,3][i]
+    return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
+  }).join('')
+  app.innerHTML='<header>'+(back?'<button onclick="returnToList()">'+icon(3)+' Zurück</button>':'<b>Tagwerk</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<nav>'+nav+'</nav>':'')
   if($('#category')) showOptions()
   syncSetup()
 

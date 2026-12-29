@@ -254,3 +254,16 @@ main:has(.daily) .daily .save-day{position:sticky;top:6px;z-index:2;box-shadow:0
 .score-key span{border-radius:6px;font-size:13px;color:#182026;font-weight:600;width:24px;line-height:24px}
 .score-month small{font-size:12px}
 @media(max-width:355px){.score-key span{width:19px}.score-key{gap:2px}}
+.a nav{display:grid;grid-template-columns:4fr 4fr 6fr 6fr;gap:0;padding-inline:4px}
+.a nav button{font-size:clamp(10px,3vw,12px);padding-inline:0;min-width:0}
+.day-faces{display:flex;justify-content:space-evenly;gap:4px;margin:14px 0}
+.day-score{display:grid;justify-items:center;gap:3px;text-align:center;flex:1;max-width:145px}
+.day-score svg{width:52px;height:52px}
+.day-score small,.day-score strong{font-size:13px;line-height:1.3}
+.day-note,.day-tags{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:6px;font-size:15px;line-height:1.4}
+.day-tags{font-size:14px;opacity:.85}
+.history-day{display:block;width:100%;border-top:1px solid var(--rule);padding:18px 0 20px;text-align:left;border-radius:0}
+.history-date{display:flex;align-items:center;gap:10px;font-size:18px}
+.history-date svg{margin-left:auto;width:18px}
+.history-day .day-score svg{width:42px;height:42px}
+@media(max-width:365px){.day-score strong,.day-score small{font-size:11px}}

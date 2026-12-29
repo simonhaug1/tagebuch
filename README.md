@@ -2,7 +2,7 @@
 
 [**Tagebuch öffnen**](https://simonhaug1.github.io/tagebuch/)
 
-Tagwerk ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf siehst du deine Stimmung über die Zeit.
+Tagwerk ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf findest du deine Einträge nach Datum sortiert.
 
 Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installieren und funktioniert auch offline. Du brauchst kein Konto.
 
@@ -19,11 +19,15 @@ Die drei Leitfragen verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr g
 - **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für Wochentage und Wochenenden kannst du bei der Einrichtung oder unter **Einstellungen → Schlafzeiten** hinterlegen. Der Aufwachtag bestimmt den Vorschlag. Tippe auf den Vorschlag und wähle **Zeiten übernehmen** oder **Andere Zeiten**. Ohne Bestätigung werden keine vorgeschlagenen Zeiten gespeichert.
 - **Verdauung** — Bewerte, wie sich dein Bauch angefühlt hat. Wähle zusätzlich „Keine Beschwerden“ oder gib an, welche Beschwerden aufgetreten sind.
 
-**Verlauf** öffnet die aktuelle Woche mit den aktiven Fokusbereichen in einem gemeinsamen Diagramm. Tippe oberhalb des Diagramms auf einen Bereich, um seine Linie aus- oder einzublenden. Mindestens eine Linie bleibt aktiv. Die Auswahl gilt beim Wechsel des Zeitraums weiter. Beim erneuten Öffnen des Verlaufs gilt wieder dein Fokus. Farben, Linien und Symbole unterscheiden die Bereiche. Lücken markieren fehlende Werte. Unter „Werte anzeigen“ findest du die Zahlen je Tag oder Monat. Welche Bereiche im Verlauf zur Verfügung stehen, bestimmst du ausschließlich unter **Einstellungen → Mein Fokus**. Frühere Angaben ohne Bewertung werden nicht nachträglich in Zahlen umgerechnet. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Unter **Verlauf → Monat** zeigt der Kalender bei einem sichtbaren Aspekt eine Farbe pro Tag. Bei mehreren Aspekten stehen die Farbfelder in der angezeigten Reihenfolge nebeneinander. Grau bedeutet, dass eine Bewertung fehlt. Ein Tipp auf den Tag öffnet den Eintrag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
+Unter **Eintrag** siehst du direkt unter dem Kalender die Smileys, Bewertungen und eine Vorschau zum ausgewählten Tag.
+
+**Verlauf** zeigt die letzten 14 Einträge, den neuesten zuerst. Tippe auf einen Tag für alle Angaben oder lade ältere Einträge nach.
+
+**Auswertungen** öffnet die aktuelle Woche mit den aktiven Fokusbereichen in einem gemeinsamen Diagramm. Tippe oberhalb des Diagramms auf einen Bereich, um seine Linie aus- oder einzublenden. Mindestens eine Linie bleibt aktiv. Die Auswahl gilt beim Wechsel des Zeitraums weiter. Beim erneuten Öffnen der Auswertungen gilt wieder dein Fokus. Farben, Linien und Symbole unterscheiden die Bereiche. Lücken markieren fehlende Werte. Unter „Werte anzeigen“ findest du die Zahlen je Tag oder Monat. Welche Bereiche in den Auswertungen zur Verfügung stehen, bestimmst du ausschließlich unter **Einstellungen → Mein Fokus**. Frühere Angaben ohne Bewertung werden nicht nachträglich in Zahlen umgerechnet. Das Jahresdiagramm zeigt Monatsmittelwerte. Tage ohne Bewertung gehen nicht in den Durchschnitt ein. Unter **Auswertungen → Monat** zeigt der Kalender bei einem sichtbaren Aspekt eine Farbe pro Tag. Bei mehreren Aspekten stehen die Farbfelder in der angezeigten Reihenfolge nebeneinander. Grau bedeutet, dass eine Bewertung fehlt. Ein Tipp auf den Tag öffnet den Eintrag. Die Auswertung zählt Gefühle und zeigt je Aktivität, wie viele bewertete Tage „Gut“ oder „Sehr gut“ waren.
 
 ## Ernährung und Verdauung vergleichen
 
-Für frühere Einträge mit Ernährungsangaben bleibt der Vergleich verfügbar. Wenn Verdauung eingeblendet ist, wähle unter **Verlauf → Frühere Ernährungsangaben vergleichen** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
+Für frühere Einträge mit Ernährungsangaben bleibt der Vergleich verfügbar. Wenn Verdauung eingeblendet ist, wähle unter **Auswertungen → Frühere Ernährungsangaben vergleichen** ein Lebensmittel und eine Beobachtung zur Verdauung, zum Beispiel **Milchprodukte** und **Blähungen**. Die beiden Ringe zeigen, an welchem Anteil der Tage du Blähungen angegeben hast.
 
 | Gruppe | Welche Tage zählen? |
 | --- | --- |

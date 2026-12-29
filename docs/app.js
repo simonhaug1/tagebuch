@@ -156,19 +156,19 @@ function monthView() {
   const focus=activeFocus()
   const grid=dates.map(d=>{
     const saved=!!data.entries[d],future=d>now
-    const values=saved&&!fullMonth?focus.map(k=>data.entries[d][scoreKeys[k]]?.[0]):[]
+    const values=saved?focus.map(k=>data.entries[d][scoreKeys[k]]?.[0]):[]
     const marks=values.map((v,i)=>labels[focus[i]]+' '+(v===undefined?'ohne Bewertung':(v+1)+' von 5'))
     const status=saved?['eingetragen',...marks].join(', '):future?'zukünftig':'offen'
     return '<button class="'+(saved?'done':future?'future':'empty')+'" '+
       (d===now?'aria-current="date" ':'')+(future?'disabled ':'')+
       'aria-pressed="'+(d===day)+'" aria-label="'+fmt(d)+', '+status+'" onclick="selectDate(&quot;'+d+'&quot;)">'+
-      Number(d.slice(-2))+(saved?(fullMonth?icon(6):calendarFaces(focus,values)):'')+'</button>'
+      Number(d.slice(-2))+(saved?calendarFaces(focus,values):'')+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
   const button=saved?'Eintrag bearbeiten':isToday?'Heute eintragen':'Eintrag nachtragen'
   return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · '+unit+'" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
     '<h1>'+title+'</h1><button aria-label="Vor · '+unit+'" '+(dates.includes(now)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
-    '<div class="planner'+(fullMonth?'':' fortnight')+'">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
+    '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(offset)+grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Noch kein Eintrag')+'</h2>'+

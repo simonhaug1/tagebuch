@@ -9,7 +9,7 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 ## Dein erster Eintrag
 
 1. Wähle unter **Einstellungen → Mein Fokus** aus, ob du Stimmung, Schlaf und Verdauung festhalten möchtest.
-2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Über **Ganzer Monat** wechselst du zur Monatsansicht. Heute ist gelb markiert. Mint bedeutet gespeichert, Grau bedeutet offen. Die Zweiwochenansicht zeigt die Smileys deiner aktiven Bereiche in der Reihenfolge des Fokus. Punkte stehen für fehlende Bewertungen. Wähle einen Tag und dann den Button unter dem Kalender. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
+2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Über **Ganzer Monat** wechselst du zur Monatsansicht. Heute ist gelb markiert. Mint bedeutet gespeichert, Grau bedeutet offen. Beide Ansichten zeigen die Smileys deiner aktiven Bereiche in der Reihenfolge des Fokus. Punkte stehen für fehlende Bewertungen. Wähle einen Tag und dann den Button unter dem Kalender. Über **Anderes Datum** findest du auch die fehlenden Tage der letzten Woche.
 3. Bewerte alle aktiven Bereiche auf einer Seite, ergänze bei Bedarf die optionale Notiz und tippe auf **Tag speichern**. Unter dem Kalender öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
 ## Stimmung, Schlaf und Verdauung
 

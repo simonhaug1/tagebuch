@@ -171,7 +171,11 @@ function toggleSeries(k) {
     visibleScores.delete(k)
   } else visibleScores.add(k)
   const expanded=document.querySelector('#values')?.open
+  const oldPlot=$('.plot-scroll')
+  const position=oldPlot?(oldPlot.scrollLeft+oldPlot.clientWidth/2)/oldPlot.scrollWidth:null
   render()
+  const plot=$('.plot-scroll')
+  if(plot&&position!==null)plot.scrollLeft=plot.scrollWidth*position-plot.clientWidth/2
   if(expanded && $('#values')) $('#values').open=true
   document.getElementById('series-'+k)?.focus({preventScroll:true})
 }
@@ -213,23 +217,53 @@ function comparison(buckets,title,days) {
     return values.length?1+values.reduce((sum,x)=>sum+x,0)/values.length:null
   }))
   const n=buckets.length
-  const x=i=>25+306*i/(n-1),y=v=>16+(5-v)*39
-  const names=['Mo','Di','Mi','Do','Fr','Sa','So']
-  const tick=i=>period===0?names[i]:period===2?'JFMAMJJASOND'[i]:i%5===0?i+1:''
-  const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M22 '+y(v)+'H335"/><text x="6" y="'+(y(v)+4)+'">'+v+'</text>').join('')
-  const lines=series.map((values,s)=>{
-    if(!visibleScores.has(focusAreas[s])) return ''
-    let path='',points=''
+  const indices=focusAreas.map((_,s)=>s).filter(s=>visibleScores.has(focusAreas[s]))
+  const size=period===0?25:period===2?19:17
+  // Keep each symbol at its true height. Spread coinciding values along the date axis.
+  const offsets=buckets.map((_,i)=>{
+    const slots={}
+    const active=indices.filter(s=>series[s][i]!==null).sort((a,b)=>series[a][i]-series[b][i])
+    const groups=[]
+    for(const s of active){
+      const last=groups.at(-1)
+      if(last&&(series[s][i]-series[last.at(-1)][i])*43<size)last.push(s)
+      else groups.push([s])
+    }
+    for(const group of groups)group.forEach((s,j)=>slots[s]=[j-(group.length-1)/2,group.length])
+    return slots
+  })
+  const available=Math.min(510,document.documentElement.clientWidth)
+  const plotWidth=available-(available<=355?32:44)-18
+  const step=period===1?(indices.length===1?24:38):Math.max(period===0?38:30,plotWidth/n)
+  const width=n*step, base=211
+  const x=i=>step*(i+.5),y=v=>18+(5-v)*43
+  const tick=i=>period===0?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:period===2?'JFMAMJJASOND'[i]:i+1
+  const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M0 '+y(v)+'H'+width+'"/>').join('')
+  const axis=[1,2,3,4,5].map(v=>'<text x="1" y="'+(y(v)+4)+'">'+v+'</text>').join('')
+  let areas='',lines='',points='',last=-1
+  for(const s of indices){
+    const values=series[s],k=focusAreas[s]
+    let path='',fill='',stops=''
     values.forEach((v,i)=>{
       if(v===null)return
-      const px=x(i),py=y(v)
-      path+=(i&&values[i-1]!==null?'L':'M')+px+' '+py+' '
-      const shape=['<circle r="5" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>','<path d="M0 -4L4 0 0 4 -4 0Z"/>','<circle r="2.3"/>'][s]
-      points+='<g transform="translate('+px+' '+py+')"><title>'+labels[focusAreas[s]]+' · '+buckets[i][0]+' · '+v.toFixed(1)+'</title>'+shape+'</g>'
+      last=Math.max(last,i)
+      const px=x(i),py=y(v),j=Math.round(v)-1
+      const [slot,count]=offsets[i][s]
+      const d=Math.min(size,(step-2)/count)
+      const cx=px+slot*d
+      const start=!i||values[i-1]===null
+      path+=(start?'M':'L')+px+' '+py+' '
+      fill+=(start?'M'+px+' '+base+' ':'')+'L'+px+' '+py+' '
+      if(i===n-1||values[i+1]===null)fill+='L'+px+' '+base+'Z '
+      stops+='<stop offset="'+px/width+'" stop-color="'+colors[j]+'"/>'
+      const smile=aspectFace(k,j).replace('<svg ', '<svg x="'+(cx-d/2)+'" y="'+(py-d/2)+'" width="'+d+'" height="'+d+'" ')
+      points+='<g class="chart-face"><title>'+labels[k]+' · '+buckets[i][0]+' · '+v.toFixed(1)+'</title>'+smile+'</g>'
     })
-    return '<g class="series s'+s+'" fill="currentColor"><path d="'+path+'" stroke="currentColor" stroke-width="2.3" stroke-dasharray="'+['none','7 4','2 3'][s]+'" fill="none"/>'+points+'</g>'
-  }).join('')
-  const columns=buckets.map((_,i)=>'<text text-anchor="middle" x="'+x(i)+'" y="194">'+tick(i)+'</text>').join('')
+    const id='area-'+k
+    areas+='<defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" x2="'+width+'" y1="0" y2="0">'+stops+'</linearGradient></defs><path d="'+fill+'" fill="url(#'+id+')" opacity="'+(.34/indices.length)+'"/>'
+    lines+='<path class="series s'+s+'" d="'+path+'" stroke="currentColor" stroke-width="2" stroke-dasharray="'+['none','7 4','2 3'][s]+'" fill="none"/>'
+  }
+  const columns=buckets.map((_,i)=>'<text text-anchor="middle" x="'+x(i)+'" y="228">'+tick(i)+'</text>').join('')
   const totals=focusAreas.map((k,i)=>{
     if(!activeFocus().includes(k)) return ''
     const on=visibleScores.has(k)
@@ -246,8 +280,9 @@ function comparison(buckets,title,days) {
     (period===1?scoreCalendar(days,selected):'')
   if(!shown.some(line=>line.some(v=>v!==null))) return filters+missingRatings(days,days.map(d=>data.entries[d]).filter(Boolean))
   const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+shown.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
-  return filters+'<svg class="combined" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 350 205">'+grid+columns+lines+'</svg>'+
-    '<p class="sub">'+(period===2?'Monatsmittelwerte':'Tageswerte')+' von 1 bis 5. Fehlende Bewertungen bleiben leer.</p>'+
+  return filters+'<div class="plot"><svg class="plot-axis" viewBox="0 0 18 235" aria-hidden="true">'+axis+'</svg>'+
+    '<div class="plot-scroll" tabindex="0" data-end="'+((last+1)/n)+'"><svg class="combined" style="min-width:'+width+'px" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 '+width+' 235" preserveAspectRatio="none">'+areas+grid+columns+lines+points+'</svg></div></div>'+
+    '<p class="sub">'+(period===2?'Monatsmittelwerte':'Tageswerte')+' von 1 bis 5. Fehlende Bewertungen bleiben leer.'+(width>plotWidth+1?' Seitlich wischen für weitere Werte.':'')+'</p>'+
     '<details id="values"><summary>Werte anzeigen</summary><table><thead><tr><th>'+(period===2?'Monat':'Tag')+'</th>'+selected.map(k=>'<th>'+labels[k]+'</th>').join('')+'</tr></thead><tbody>'+table+'</tbody></table></details>'
 }
 

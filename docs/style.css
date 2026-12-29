@@ -144,12 +144,7 @@ html:has(.entry-action){scroll-padding-bottom:calc(160px + env(safe-area-inset-b
 .prefs #connection{color:var(--highlight)}
 .prefs #update:not(:empty){margin-top:12px}
 @media(max-width:360px){.prefs .themes svg{display:none}.prefs section{padding:12px}}
-.date-actions{margin:0 0 10px}
-.date-actions button{font-size:15px;padding:8px 0}
-#dates h2{margin:6px 0;font-size:17px}
-#dates label{display:grid;gap:6px;margin-top:16px}
-#dates input{font:inherit;color:inherit;background:transparent;padding:10px;border:1px solid var(--rule);border-radius:10px;min-width:0;width:100%}
-#dates .cta{margin:12px 0 20px}
+.today-link{min-height:44px}
 .date-row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border-top:1px solid var(--rule);border-radius:0;padding:14px 0;font-size:15px}
 .date-row svg{flex:none}
 
@@ -239,7 +234,7 @@ main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--ru
   #app:has(.daily){max-width:1100px}
   .daily{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
   .daily>h1,.daily>.extras-title{grid-column:1/-1}
-  .daily>textarea{grid-column:1/-1;grid-row:3}
+  .daily>.note-field{grid-column:1/-1;grid-row:3}
   .daily>.extras-title{margin:12px 0 0}
   .daily .extras{padding-top:10px}
 }
@@ -306,7 +301,7 @@ main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--ru
  .a .month-head button{padding:6px}
  .a .active-focus{padding:5px 0}
 }
-@media(max-width:365px){.history-day{padding-inline:5px;column-gap:4px}.history-date{gap:4px;font-size:14px}.history-date small{font-size:11px}.date-actions button{font-size:13px}}
+@media(max-width:365px){.history-day{padding-inline:5px;column-gap:4px}.history-date{gap:4px;font-size:14px}.history-date small{font-size:11px}}
 .score-month .calendar svg>circle:first-child{stroke:#182e47;stroke-width:7}
 @media(max-height:740px){
  .a:has(.planner) header{padding-block:7px}
@@ -380,3 +375,13 @@ header .brand svg{width:25px;height:25px}
  .a .quick .aspect{padding:2px 0}
  .a .quick .rating button{padding:2px 0}
 }
+.a .note-field{border:0;padding:0;margin:4px 0}
+.a .note-field summary{display:inline-flex;align-items:center;gap:7px;list-style:none;padding:8px 2px;min-height:44px;font-weight:500;font-size:14px;color:inherit}
+.note-field summary::-webkit-details-marker{display:none}
+.note-field summary svg{width:18px;height:18px}
+.a .note-field textarea{display:block;margin:0;width:100%;min-height:80px}
+.plot{display:flex;align-items:start;margin-top:16px}
+.plot-axis{flex:none;width:18px;height:235px;fill:currentColor;font-size:12px}
+.plot-scroll{overflow-x:auto;min-width:0;flex:1;overscroll-behavior-x:contain}
+.plot .combined{height:235px;overflow:hidden}
+.chart-face svg>circle:first-child{stroke:#182e47;stroke-width:6}

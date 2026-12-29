@@ -81,7 +81,7 @@ history.scrollRestoration='manual'
 
 // Keep the URL and diary contents out of the navigation state.
 function route(y=0) {
-  return {app:'Tagesform',view,day,editing,originView,depth,y,fullMonth}
+  return {app:'Tagesform',view,day,editing,originView,depth,y}
 }
 function rememberPage() {
   history.replaceState(route(scrollY),'')
@@ -105,7 +105,6 @@ function restorePage(state) {
   editing=state.editing
   originView=state.originView
   depth=state.depth
-  fullMonth=state.fullMonth
   if(view===1&&!visibleScores.size) visibleScores=new Set(activeFocus())
   showPage(state.y)
 }
@@ -152,34 +151,11 @@ function openDay(value,edit=false) {
   else history.replaceState(route(),'')
   showPage()
 }
-function dayPicker() {
-  const missing=[]
-  for(let i=1;i<=7;i++) {
-    const d=new Date()
-    d.setDate(d.getDate()-i)
-    const key=dateKey(d)
-    if(!data.entries[key]) missing.push(key)
-  }
-  return '<dialog id="dates" aria-labelledby="date-title"><div class="row"><h2 id="date-title">Tag nachtragen</h2><button onclick="this.closest(&quot;dialog&quot;).close()">Schließen</button></div>'+
-    '<label>Datum auswählen<input id="past-day" type="date" max="'+today()+'" value="'+(missing[0]||today())+'"></label>'+
-    '<button class="cta" onclick="openChosenDay()">Tag öffnen</button><p role="status" id="date-error"></p>'+
-    '<h2>Fehlende Einträge · letzte 7 Tage</h2>'+
-    (missing.length?missing.map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(4)+'</button>').join(''):'<p>Alle sieben Tage sind eingetragen.</p>')+'</dialog>'
-}
-function openChosenDay() {
-  const input=$('#past-day')
-  if(!input.value||!input.validity.valid||input.value>today()) {
-    $('#date-error').textContent='Wähle heute oder ein früheres Datum.'
-    return
-  }
-  openDay(input.value)
-}
 function selectDate(value) {
   if(!value||value>today()) return
   day=value
   render()
 }
-let fullMonth=false
 function fortnight(dayKey) {
   const start=new Date(today()+'T12:00:00')
   start.setDate(start.getDate()-(start.getDay()+6)%7-7)
@@ -187,25 +163,15 @@ function fortnight(dayKey) {
   start.setDate(start.getDate()+14*Math.floor(distance/14))
   return Array.from({length:14},(_,i)=>dateKey(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i,12)))
 }
-function moveMonth(delta) {
+function moveFortnight(delta) {
   const d=new Date(day+'T12:00:00')
-  if(!fullMonth) {
-    d.setDate(d.getDate()+14*delta)
-    return selectDate(dateKey(d)>today()?today():dateKey(d))
-  }
-  d.setMonth(d.getMonth()+delta,1)
-  const key=dateKey(d)
-  if(key<=today()) selectDate(key.slice(0,7)===today().slice(0,7)?today():key)
+  d.setDate(d.getDate()+14*delta)
+  selectDate(dateKey(d)>today()?today():dateKey(d))
 }
-function monthView() {
-  const now=today(), selected=new Date(day+'T12:00:00')
-  const y=selected.getFullYear(),m=selected.getMonth()
-  const count=new Date(y,m+1,0).getDate()
-  const offset=fullMonth?(new Date(y,m,1).getDay()+6)%7:0
-  const dates=fullMonth?Array.from({length:count},(_,i)=>dateKey(new Date(y,m,i+1,12))):fortnight(day)
+function fortnightView() {
+  const now=today(),dates=fortnight(day)
   const short=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const title=fullMonth?selected.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):short(dates[0])+' – '+short(dates[13])
-  const unit=fullMonth?'Monat':'zwei Wochen'
+  const title=short(dates[0])+' – '+short(dates[13])
   const done=dates.filter(d=>data.entries[d]).length
   const focus=activeFocus()
   const grid=dates.map(d=>{
@@ -219,20 +185,32 @@ function monthView() {
       Number(d.slice(-2))+(saved?calendarFaces(focus,values):'')+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
-  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · '+unit+'" onclick="moveMonth(-1)">'+icon(3)+'</button>'+
-    '<h1>'+title+'</h1><button aria-label="Vor · '+unit+'" '+(dates.includes(now)?'disabled':'')+' onclick="moveMonth(1)">'+icon(2)+'</button></div>'+
+  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · zwei Wochen" onclick="moveFortnight(-1)">'+icon(3)+'</button>'+
+    '<h1>'+title+'</h1><button aria-label="Vor · zwei Wochen" '+(dates.includes(now)?'disabled':'')+' onclick="moveFortnight(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
-    '<span></span>'.repeat(offset)+grid+'</div>'+
+    grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Wie war dein Tag?')+'</h2>'+
     (saved?dayFaces(saved):'')+
     (saved?dayPreview(saved):quickForm())+'</div>'+
-    '<div class="row date-actions"><button class="action" onclick="fullMonth=!fullMonth;render()">'+(fullMonth?'2 Wochen':'Ganzer Monat')+'</button><button class="action" onclick="document.getElementById(&quot;dates&quot;).showModal()">Anderes Datum</button>'+
-    (!isToday?'<button class="action" onclick="selectDate(today())">Zu heute</button>':'')+'</div>'+dayPicker()
+    (!isToday?'<button class="action today-link" onclick="selectDate(today())">Zu heute</button>':'')
+}
+let expandedNote=''
+function noteField(){
+  const note=current().note||''
+  const open=note||expandedNote===day
+  return '<details class="note-field" '+(open?'open':'')+' ontoggle="toggleNote(this)">'+
+    '<summary>'+icon(5)+'<span>'+(note?'Notiz':'Notiz hinzufügen')+'</span></summary>'+
+    '<textarea rows="2" aria-label="Notiz" placeholder="Was möchtest du festhalten?" oninput="current().note=this.value;if(view===0)updateAction()">'+esc(note)+'</textarea></details>'
+}
+function toggleNote(el){
+  if(!el.isConnected)return
+  if(el.open&&expandedNote!==day&&!current().note)el.querySelector('textarea').focus()
+  expandedNote=el.open?day:''
 }
 function quickForm() {
   return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
-    '<textarea rows="1" aria-label="Notiz" placeholder="Notiz (optional)" oninput="current().note=this.value;updateAction()">'+esc(current().note||'')+'</textarea></div>'
+    noteField()+'</div>'
 }
 function updateAction() {
   $('.entry-action').outerHTML=entryAction()
@@ -379,7 +357,7 @@ function entryView() {
       const j=e[scoreKeys[k]]?.[0]
       return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
-    '<textarea aria-label="Notiz" rows="2" placeholder="Notiz (optional)" oninput="current().note=this.value">'+esc(e.note||'')+'</textarea>'+
+    noteField()+
     '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
     (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
     focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+labels[k]+'</h3>'+
@@ -755,7 +733,9 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[monthView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0||(view===2&&(editing||!data.entries[day]))?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[fortnightView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0||(view===2&&(editing||!data.entries[day]))?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
+  const plot=$('.plot-scroll')
+  if(plot)plot.scrollLeft=plot.scrollWidth*Number(plot.dataset.end)-plot.clientWidth
   if(view===4){ $('#query').value=filters.query; observeHistory() }
   document.querySelectorAll('[data-options]').forEach(el=>showOptions(Number(el.dataset.options)))
   syncSetup()

@@ -132,9 +132,10 @@ function extraSummary(e) {
     (e.bed?'<p>Zubettgehen · '+e.bed+'</p>':'')+(e.wake?'<p>Aufwachen · '+e.wake+'</p>':'')
 }
 
-let period=0,anchor=new Date(),analysisTab=-1
+let period=0,anchor=new Date()
 let visibleScores=new Set()
 function toggleSeries(k) {
+  if(!activeFocus().includes(k)) return
   if(visibleScores.has(k)) {
     if(visibleScores.size===1) return
     visibleScores.delete(k)
@@ -214,14 +215,14 @@ function comparison(buckets,title,days) {
 }
 
 function missingRatings(days,rows) {
-  const selected=analysisTab===-1?[...visibleScores]:[focusAreas[analysisTab]]
+  const selected=[...visibleScores]
   const last=Object.keys(data.entries).sort().reverse().find(d=>selected.some(k=>data.entries[d][scoreKeys[k]]?.length))
   const message=rows.length?'Für die gespeicherten Tage fehlt hier eine Bewertung auf der Skala von 1 bis 5.':'In diesem Zeitraum gibt es noch keine Einträge.'
   const action=last?'<button class="action" onclick="anchor=new Date(&quot;'+last+'T12:00:00&quot;);render()">Letzte Bewertung · '+last.split('-').reverse().join('.')+'</button>':'<button class="action" onclick="openDay(today())">Heute öffnen</button>'
   const links=days.filter(d=>data.entries[d]).map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(2)+'</button>').join('')
   return '<p class="sub">'+message+'</p>'+action+(links?'<h2>Gespeicherte Tage</h2>'+links:'')
 }
-function ratingStats() {
+function stats() {
   const y=anchor.getFullYear(),m=anchor.getMonth()
   const start=new Date(y,m,anchor.getDate()-(anchor.getDay()+6)%7,12)
   if(period>0) start.setFullYear(y,period===1?m:0,1)
@@ -231,23 +232,11 @@ function ratingStats() {
   const days=[]
   for(let d=new Date(start);d<end;d.setDate(d.getDate()+1)) days.push(dateKey(d))
   const rows=days.map(d=>data.entries[d]).filter(Boolean)
-  const key=scoreKeys[focusAreas[analysisTab]]
-  const score=e=>e?.[key]?.length?e[key][0]+1:null
-  const mean=a=>{const v=a.map(score).filter(Boolean);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null}
+  const score=e=>e[0]?.length?e[0][0]+1:null
   const lastDay=new Date(days[days.length-1]+'T12:00:00')
   const fmtShort=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
   const title=[fmtShort(start)+(start.getFullYear()!==lastDay.getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(lastDay)+' '+lastDay.getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
   const buckets=period===2?Array.from({length:12},(_,i)=>days.filter(d=>+d.slice(5,7)===i+1)):days.map(d=>[d])
-  const chart=buckets.map((keys,i)=>{
-    const v=mean(keys.map(d=>data.entries[d]))
-    const label=period===2?'JFMAMJJASOND'[i]:period===1?(i%5===0?i+1:''):['Mo','Di','Mi','Do','Fr','Sa','So'][i]
-    return '<div title="'+keys[0]+' · '+(v?v.toFixed(1):'–')+'"><div class="track">'+(v?'<i style="height:'+v*20+'%;background:'+colors[Math.round(v)-1]+'"></i>':'')+'</div><small>'+label+'</small></div>'
-  }).join('')
-  const calendar=period===1?scoreCalendar(days,[focusAreas[analysisTab]]):period===2?'': '<h2>'+['Stimmungskalender','Schlafkalender','Verdauungskalender'][analysisTab]+'</h2><div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
-    '<span></span>'.repeat((start.getDay()+6)%7)+days.map(d=>{
-      const v=score(data.entries[d])
-      return '<button '+(d>today()?'disabled ':'')+'aria-label="'+fmt(d)+' · '+(v?options[0][v-1]:'Keine Bewertung')+'" onclick="openDay(&quot;'+d+'&quot;)" '+(v?'style="background:'+calendarColors[v-1]+';color:#222"':'')+'>'+Number(d.slice(-2))+'</button>'
-    }).join('')+'</div>'
   function rank(i) {
     const counts=new Map()
     for(const e of rows) {
@@ -262,20 +251,15 @@ function ratingStats() {
     return [...counts.values()].sort((a,b)=>(i?b.good/b.n-a.good/a.n:0)||b.n-a.n).map(c=>
       '<div class="row tagrow"><span>'+esc(c.name)+'</span><strong>'+(i?c.good+' von '+c.n+' · '+Math.round(100*c.good/c.n)+' %':c.n+(c.n===1?' Tag':' Tage'))+'</strong></div>').join('')||'<p class="sub">Keine Angaben im Zeitraum.</p>'
   }
-  const average=mean(rows), rated=rows.filter(score).length
   const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
-  if(analysisTab===-1) return controls+comparison(buckets,title,days)
-  if(!rated) return controls+missingRatings(days,rows)+(analysisTab===0&&rows.some(e=>e.tags0?.length)?'<h2>Häufigste Gefühle</h2>'+rank(0):'')
-  return controls+'<h2>'+(average?'Ø '+average.toFixed(1).replace('.',',')+' von 5 · '+rated+(rated===1?' Tag':' Tage'):'Noch keine Bewertung erfasst')+'</h2>'+
-    '<div class="trend">'+chart+'</div><small>'+(period===2?'Monatsmittelwerte':'Tageswerte')+' · 1 sehr schlecht bis 5 sehr gut</small>'+calendar+
-    (analysisTab?'':'<h2>Häufigste Gefühle</h2>'+rank(0)+'<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1))
-}
-function stats() {
-  const tabs=focusAreas.map(k=>labels[k])
-  if(Object.values(data.entries).some(e=>e[1]?.length)) tabs.push('Ernährung und Verdauung')
-  if(analysisTab>=tabs.length) analysisTab=0
-  return '<h1>Verlauf</h1><select aria-label="Auswertung wählen" onchange="analysisTab=+this.value;render()"><option value="-1">Mein Fokus</option>'+
-    tabs.map((t,i)=>'<option value="'+i+'" '+(i===analysisTab?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
-    (analysisTab===3?foodStats():ratingStats())
+  let html='<h1>Verlauf</h1>'+controls+comparison(buckets,title,days)
+  if(visibleScores.has(0)) {
+    if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)
+    if(rows.some(e=>score(e)&&e.tags1?.length)) html+='<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)
+  }
+  if(visibleScores.has(2)&&Object.values(data.entries).some(e=>e[1]?.length&&e[2]?.length)) {
+    html+='<details><summary>Frühere Ernährungsangaben vergleichen</summary><div id="food-stats">'+foodStats()+'</div></details>'
+  }
+  return html
 }

@@ -76,7 +76,7 @@ function choices(k){return '<div class="list">'+choiceButtons(k)+'</div>'}
 let editing=false
 function go(target) {
   if(target!==2) editing=false
-  if(target===1) { period=0; anchor=new Date(); analysisTab=-1; visibleScores=new Set(activeFocus()) }
+  if(target===1) { period=0; anchor=new Date(); visibleScores=new Set(activeFocus()) }
   view=target
   render()
   scrollTo(0,0)
@@ -205,7 +205,7 @@ function foodStats() {
     const n=group.filter(([,e])=>e[2].includes(symptom)).length
     return {n,l:group.length,p:group.length?Math.round(n/group.length*100):null}
   })
-  const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;render()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
+  const select=(k,name,value)=>'<label>'+labels[k]+'<select onchange="'+name+'=+this.value;document.getElementById(&quot;food-stats&quot;).innerHTML=foodStats()">'+options[k].map((v,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
   const intro='<p class="sub">Letzte 14 Tage</p>'+select(1,'food',food)+select(2,'symptom',symptom)
   if(!rows.length) return intro+'<p>Noch keine vergleichbaren Tage. Erfasse Lebensmittel und Verdauung am selben Tag.</p>'
   const chart='<div class="chart row">'+groups.map(({n,l,p},i)=>'<div style="width:50%"><svg style="width:100%;height:auto" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#e2ecf5" stroke-width="12"/><circle cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="'+(p||0)+' 100" transform="rotate(-90 60 60)" fill="none" stroke="'+(i?'#e4913a':'#165cbb')+'" stroke-width="12"/><text x="60" y="67" text-anchor="middle" fill="#142e4b" font-size="22" font-weight="700">'+(p===null?'–':p+' %')+'</text></svg><b>'+(i?'Ohne':'Mit')+'</b><br>'+n+' von '+l+' Tagen</div>').join('')+'</div>'

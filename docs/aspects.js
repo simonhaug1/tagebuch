@@ -157,11 +157,6 @@ function digestion() {
     choiceButtons(2)+
     '<button class="action" onclick="newSymptom()">+ Beschwerde</button></div>'+tagFields([3,4])
 }
-function extraSummary(e) {
-  return kinds.map((t,i)=>e[tagKey(i)]?.length?'<p>'+t+' · '+esc(e[tagKey(i)].join(', '))+'</p>':'').join('')+
-    (e.moodText?'<p>'+esc(e.moodText)+'</p>':'')+(e.rest?'<p>Morgens · '+esc(e.rest)+'</p>':'')+
-    (e.bed?'<p>Zubettgehen · '+e.bed+'</p>':'')+(e.wake?'<p>Aufwachen · '+e.wake+'</p>':'')
-}
 
 let period=1,anchor=new Date()
 let visibleScores=new Set()

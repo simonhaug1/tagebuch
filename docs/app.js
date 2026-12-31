@@ -77,7 +77,7 @@ function uterusFace(j){
 function cycleQuestion(){
   if(!cycleEnabled())return ''
   const value=current().cycleScore?.[0]
-  return '<div class="aspect cycle-question"><h2>'+topicIcon(8)+'Wie ging es dir heute mit deiner Periode?</h2><small>Menstruationsbeschwerden</small>'+
+  return '<div class="aspect cycle-question"><h2>'+topicIcon(8)+'Menstruationsbeschwerden</h2>'+
     '<div id="rating8" class="choices rating cycle-scale" role="group" aria-label="Menstruationsbeschwerden">'+cycleLevels.map((label,i)=>
       '<button style="--pick:'+colors[i]+'" aria-label="'+(i+1)+' von 5 · Beschwerden: '+label+'" aria-pressed="'+(value===i)+'" onclick="rate(8,'+i+')">'+uterusFace(i)+'<span>'+label+'</span></button>').join('')+'</div>'+
     '</div>'
@@ -333,8 +333,7 @@ function fortnightView() {
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Wie war dein Tag?')+'</h2>'+
     (saved&&cycleEnabled()&&cycleDay(day,saved)?'<small>Zyklustag '+cycleDay(day,saved)+'</small>':'')+
-    (saved?dayFaces(saved):'')+
-    (saved?dayPreview(saved):quickForm())+'</div>'+
+    (saved?summary(saved):quickForm())+'</div>'+
     (!isToday?'<button class="action today-link" onclick="selectDate(today())">Zu heute</button>':'')
 }
 let expandedNote=''
@@ -377,13 +376,6 @@ function saveEntry() {
   if(persist({...data,entries:{...data.entries,[day]:entry}})) {
     go(0,'Tag gespeichert.')
   }
-}
-function dayFaces(e) {
-  const faces=allAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
-    const j=e[scoreKeys[k]][0]
-    return '<span class="day-score">'+aspectFace(k,j)+'<small>'+(k===cycleFocus?'Beschwerden':labels[k])+'</small><strong>'+(k===cycleFocus?cycleLevels[j]:options[0][j])+' · '+(j+1)+'/5</strong></span>'
-  }).join('')
-  return faces?'<span class="day-faces">'+faces+'</span>':''
 }
 function dayPreview(e) {
   const items=[
@@ -478,8 +470,31 @@ function historyView() {
     '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
 }
 function summary(e) {
-  return dayFaces(e)+(cycleItems(e).length?'<p>'+esc(cycleItems(e).join(' · '))+'</p>':'')+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
-    extraSummary(e)+(e.note?'<p>'+esc(e.note)+'</p>':'')
+  const values=k=>e[k]?.map(j=>options[k][j]).join(', ')
+  const tags=i=>e[tagKey(i)]?.join(', ')
+  const details={
+    0:[['Gefühle',tags(0)],['Aktivitäten',tags(1)],['Ereignisse',tags(2)],['Notiz',e.moodText]],
+    3:[['Schlafqualität',values(3)],['Morgens',e.rest],['Zubettgehen',e.bed],['Aufwachen',e.wake]],
+    2:[['Beschwerden',values(2)],['Aktivitäten',tags(3)],['Ereignisse',tags(4)]],
+    8:[['Periode',[e.periodStart?'Erster Tag':'',e.periodEnd?'Letzter Tag':''].filter(Boolean).join(' und ')],
+       ['Blutung',flowNames[e.flow?.[0]]],['Beschwerden',e.cycleSymptoms?.join(', ')]]
+  }
+  const rows=items=>items.filter(([,v])=>v).map(([name,v])=>
+    '<div class="detail-line"><dt>'+name+'</dt><dd>'+esc(v)+'</dd></div>').join('')
+  const groups=allAreas.map(k=>{
+    const j=e[scoreKeys[k]]?.[0]
+    const description=rows(details[k])
+    if(j===undefined&&!description)return ''
+    const symbol=j===undefined?topicIcon(k):aspectFace(k,j)
+    const rating=j===undefined?'':'<span class="detail-score">'+(k===cycleFocus?cycleLevels[j]:options[0][j])+' · '+(j+1)+'/5</span>'
+    return '<div class="day-group s'+allAreas.indexOf(k)+'"><div class="detail-heading">'+symbol+'<h3>'+
+      (k===cycleFocus?'Menstruationsbeschwerden':labels[k])+'</h3>'+rating+'</div>'+
+      (description?'<dl>'+description+'</dl>':'')+'</div>'
+  }).join('')
+  const legacy=rows([1,6,4,5].map(k=>[labels[k],values(k)]))
+  return '<div class="day-details">'+groups+
+    (legacy?'<div class="day-group"><h3>Weitere Angaben</h3><dl>'+legacy+'</dl></div>':'')+
+    (e.note?'<div class="day-group"><h3>Tagesnotiz</h3><p>'+esc(e.note)+'</p></div>':'')+'</div>'
 }
 function entryView() {
   const saved=data.entries[day]

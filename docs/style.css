@@ -39,7 +39,7 @@ nav button{font-size:12px}
 :focus-visible{outline:3px solid #ffd587;outline-offset:2px}
 .a h2{font-size:18px}
 .a .chart{margin:20px 0}
-.entry{border-top:1px solid var(--rule);padding:14px 0;overflow-wrap:anywhere}
+.entry{overflow-wrap:anywhere}
 .entry p{white-space:pre-wrap;margin:6px 0}
 .entry svg{width:40px;height:40px}
 .entry button,.action{color:#a7ddff}
@@ -259,13 +259,8 @@ main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--ru
 @media(max-width:355px){.score-key span{width:19px}.score-key{gap:2px}}
 .a nav{display:grid;grid-template-columns:4fr 4fr 6fr 6fr;gap:0;padding-inline:4px}
 .a nav button{font-size:clamp(11px,3.5vw,13px);padding-inline:0;min-width:0}
-.day-faces{display:flex;justify-content:space-evenly;gap:4px;margin:14px 0}
-.day-score{display:grid;justify-items:center;gap:3px;text-align:center;flex:1;max-width:145px}
-.day-score svg{width:52px;height:52px}
-.day-score small,.day-score strong{font-size:13px;line-height:1.3}
 .day-note,.day-tags{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:6px;font-size:15px;line-height:1.4}
 .day-tags{font-size:14px;opacity:.85}
-@media(max-width:365px){.day-score strong,.day-score small{font-size:11px}}
 .routine-row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
 .routine-row input,.routine-source select{min-width:0;width:100%;padding:8px 4px;min-height:42px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:inherit;font:inherit}
 .routine-source{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0 8px;font-size:14px}
@@ -293,10 +288,8 @@ main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--ru
 .a .planner small{padding:0}
 .a .legend{padding:2px 0 10px}
 .a .selected-day{padding:10px 0 4px}
-.selected-day .day-faces{margin:9px 0 0}
 @media(max-height:700px){
  .a .planner button{aspect-ratio:auto;height:36px}
- .selected-day .day-score svg{width:38px;height:38px}
  .a .selected-day h2{font-size:18px;margin:0}
  .a .month-head button{padding:6px}
  .a .active-focus{padding:5px 0}
@@ -310,7 +303,6 @@ main td,main th{padding:8px 0;text-align:center;border-bottom:1px solid var(--ru
  .a:has(.planner) header{display:none}
  .a .legend{display:none}
  .a .selected-day{padding-top:0}
- .selected-day .day-score small{display:none}
 }
 
 .a main>h1:has(+ .search-row,+ .themes){margin-bottom:20px}
@@ -434,19 +426,30 @@ header .brand svg{width:25px;height:25px}
 .jumps:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 @media(min-width:1000px){.jumps:has(button:nth-child(4)){display:none}}
 @media(max-width:350px){.a .cycle-scale.rating span{font-size:10px}}
-.cycle-question>small{display:block;font-size:13px;margin-top:4px}
 .a .cycle-scale.rating{margin-top:3px}
 .a .cycle-scale.rating svg{width:100%;max-width:58px;height:auto}
 .averages:has(>button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .averages .s3 b:before{border-top-style:double}
-.day-faces:has(>span:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;row-gap:12px}
 .calendar-faces:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(2,1fr);width:30px;margin:1px auto}
 .a .calendar-faces:has(>:nth-child(4))>*{width:15px;height:15px}
 .a .planner:has(.calendar-faces>:nth-child(4)) button{height:56px}
 @media(max-width:380px){.history-faces:has(>:nth-child(4)){gap:1px}.history-faces:has(>:nth-child(4)) svg{width:21px}}
 .a .quick .cycle-scale.rating svg{max-width:44px}
-.a .quick .cycle-question>small{display:block;margin:0;font-size:12px}
 .a .quick:has(.cycle-question) .rating{margin-top:2px}
 @media(max-width:380px){.a .quick .cycle-question h2{font-size:15px}}
 .a .quick:has(.cycle-question) .aspect{padding-block:2px}
 .a .quick:has(.cycle-question) .rating button{padding-block:2px}
+.day-details{margin-top:12px;text-align:left;overflow-wrap:anywhere}
+.day-group{padding:12px 0;border-top:1px solid var(--rule)}
+.day-details h3{font-size:16px;margin:0;line-height:1.3}
+.detail-heading{display:flex;align-items:center;gap:4px 9px;flex-wrap:wrap;color:var(--tone)}
+.detail-heading svg{width:39px;height:39px;flex:none}
+.detail-heading .topic-icon{width:24px;height:24px;margin:0 7px}
+.detail-heading h3{hyphens:auto}
+.detail-score{margin-left:auto;color:var(--ink);font-size:14px;font-weight:600}
+.day-details dl,.day-details p{margin:6px 0 0;font-size:15px}
+.detail-line{margin-top:4px}
+.detail-line dt,.detail-line dd{display:inline;margin:0}
+.detail-line dt{font-size:13px;color:color-mix(in srgb,var(--ink) 76%,var(--bg));margin-right:8px}
+.detail-line dd,.day-details p{white-space:pre-wrap}
+@media(max-width:360px){.day-details h3{font-size:15px}.detail-score{font-size:13px}}

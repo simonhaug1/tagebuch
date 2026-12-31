@@ -95,9 +95,10 @@ function copyTimes(start,end) {
   }
 }
 // Align new scores with the zero-based, single-choice mood value.
-const scoreKeys={0:0,3:'sleepScore',2:'gutScore'}
+const scoreKeys={0:0,3:'sleepScore',2:'gutScore',8:'cycleScore'}
 function aspectFace(k,j) {
   if(k===0) return face(j)
+  if(k===cycleFocus)return uterusFace(j)
   const sleeping=k===3
   const silhouette=sleeping
     ? '<circle cx="48" cy="60" r="38"/><path fill="#a8bcff" d="M9 49Q10 12 50 6Q77 2 92 31Q75 22 76 39Z"/><path fill="#f1f4ff" d="M7 44Q33 25 81 33L84 45Q41 39 9 56Z"/><circle fill="#fff" cx="91" cy="31" r="7"/><path fill="#fff" stroke="none" d="m39 12 3 6 7 1-5 5 1 6-6-3-6 3 1-6-5-5 7-1Z"/>'
@@ -165,7 +166,7 @@ function extraSummary(e) {
 let period=1,anchor=new Date()
 let visibleScores=new Set()
 function toggleSeries(k) {
-  if(!activeFocus().includes(k)) return
+  if(!selectedAreas().includes(k)) return
   if(visibleScores.has(k)) {
     if(visibleScores.size===1) return
     visibleScores.delete(k)
@@ -230,12 +231,12 @@ function cycleBands(days,step,height) {
   return bands
 }
 function comparison(buckets,title,days) {
-  const series=focusAreas.map(k=>buckets.map(keys=>{
+  const series=allAreas.map(k=>buckets.map(keys=>{
     const values=keys.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
     return values.length?1+values.reduce((sum,x)=>sum+x,0)/values.length:null
   }))
   const n=buckets.length
-  const indices=focusAreas.map((_,s)=>s).filter(s=>visibleScores.has(focusAreas[s]))
+  const indices=allAreas.map((_,s)=>s).filter(s=>visibleScores.has(allAreas[s]))
   const size=period===0?25:period===2?19:17
   // Keep each symbol at its true height. Spread coinciding values along the date axis.
   const offsets=buckets.map((_,i)=>{
@@ -252,7 +253,7 @@ function comparison(buckets,title,days) {
   })
   const available=Math.min(510,document.documentElement.clientWidth)
   const plotWidth=available-(available<=355?32:44)-18
-  const step=period===1?(indices.length===1?24:38):Math.max(period===0?38:30,plotWidth/n)
+  const step=period===1?(indices.length===1?24:indices.length===4?52:38):Math.max(period===0?38:30,plotWidth/n)
   const width=n*step, base=211
   const bands=cycleBands(days,step,base)
   const x=i=>step*(i+.5),y=v=>18+(5-v)*43
@@ -261,7 +262,7 @@ function comparison(buckets,title,days) {
   const axis=[1,2,3,4,5].map(v=>'<text x="1" y="'+(y(v)+4)+'">'+v+'</text>').join('')
   let areas='',lines='',points='',last=-1
   for(const s of indices){
-    const values=series[s],k=focusAreas[s]
+    const values=series[s],k=allAreas[s]
     let path='',fill='',stops=''
     values.forEach((v,i)=>{
       if(v===null)return
@@ -280,11 +281,11 @@ function comparison(buckets,title,days) {
     })
     const id='area-'+k
     areas+='<defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" x2="'+width+'" y1="0" y2="0">'+stops+'</linearGradient></defs><path d="'+fill+'" fill="url(#'+id+')" opacity="'+(.34/indices.length)+'"/>'
-    lines+='<path class="series s'+s+'" d="'+path+'" stroke="currentColor" stroke-width="2" stroke-dasharray="'+['none','7 4','2 3'][s]+'" fill="none"/>'
+    lines+='<path class="series s'+s+'" d="'+path+'" stroke="currentColor" stroke-width="2" stroke-dasharray="'+['none','7 4','2 3','9 3 2 3'][s]+'" fill="none"/>'
   }
   const columns=buckets.map((_,i)=>'<text text-anchor="middle" x="'+x(i)+'" y="228">'+tick(i)+'</text>').join('')
-  const totals=focusAreas.map((k,i)=>{
-    if(!activeFocus().includes(k)) return ''
+  const totals=allAreas.map((k,i)=>{
+    if(!selectedAreas().includes(k)) return ''
     const on=visibleScores.has(k)
     const scores=days.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
     const average=scores.reduce((a,b)=>a+b,0)/scores.length
@@ -293,8 +294,8 @@ function comparison(buckets,title,days) {
     return '<button type="button" id="series-'+k+'" class="s'+i+'" aria-pressed="'+on+'" aria-disabled="'+(on&&visibleScores.size===1)+'" onclick="toggleSeries('+k+')"><b>'+labels[k]+'</b>'+
       (on?'<strong>'+smile+' Ø '+mean+'</strong><small>'+scores.length+(scores.length===1?' Tag':' Tage')+'</small>':'<span>Einblenden</span>')+'</button>'
   }).join('')
-  const selected=focusAreas.filter(k=>visibleScores.has(k))
-  const shown=series.filter((_,i)=>visibleScores.has(focusAreas[i]))
+  const selected=allAreas.filter(k=>visibleScores.has(k))
+  const shown=series.filter((_,i)=>visibleScores.has(allAreas[i]))
   const filters='<div class="averages" role="group" aria-label="Sichtbare Aspekte">'+totals+'</div>'+
     (period===1?scoreCalendar(days,selected):'')
   if(!shown.some(line=>line.some(v=>v!==null))) return filters+missingRatings(days,days.map(d=>data.entries[d]).filter(Boolean))

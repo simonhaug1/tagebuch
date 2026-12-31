@@ -424,13 +424,29 @@ header .brand svg{width:25px;height:25px}
 .light .cycle-band{fill:#eb548c;fill-opacity:.16}
 .band-key{display:flex;align-items:center;gap:7px;font-size:13px;margin:10px 0 0}
 .band-key:before{content:'';width:16px;height:12px;border-radius:3px;background:#ff92b53d;border:1px solid #ff92b580;flex:none}
-.a .flow-scale.rating span{display:block;font-size:clamp(11px,3vw,13px);white-space:nowrap}
-.a .flow-scale.rating{gap:4px}
-.a .flow-scale.rating button{min-width:0}
+.a .cycle-scale.rating span{display:block;font-size:clamp(11px,3vw,13px);white-space:nowrap}
+.a .cycle-scale.rating{gap:4px}
+.a .cycle-scale.rating button{min-width:0}
 .a .cycle-fields .period-edges{grid-template-columns:1fr;margin:10px 0;gap:6px}
 .a .cycle-fields .period-start{margin:0;justify-content:start;padding-inline:12px}
 .a .cycle-fields h3{margin:8px 0}
 .a .daily .cycle-fields button[aria-pressed=true]{background:#ffb4cb;color:#40142a}
 .jumps:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 @media(min-width:1000px){.jumps:has(button:nth-child(4)){display:none}}
-@media(max-width:350px){.a .flow-scale.rating span{font-size:10px}}
+@media(max-width:350px){.a .cycle-scale.rating span{font-size:10px}}
+.cycle-question>small{display:block;font-size:13px;margin-top:4px}
+.a .cycle-scale.rating{margin-top:3px}
+.a .cycle-scale.rating svg{width:100%;max-width:58px;height:auto}
+.averages:has(>button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.averages .s3 b:before{border-top-style:double}
+.day-faces:has(>span:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;row-gap:12px}
+.calendar-faces:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(2,1fr);width:30px;margin:1px auto}
+.a .calendar-faces:has(>:nth-child(4))>*{width:15px;height:15px}
+.a .planner:has(.calendar-faces>:nth-child(4)) button{height:56px}
+@media(max-width:380px){.history-faces:has(>:nth-child(4)){gap:1px}.history-faces:has(>:nth-child(4)) svg{width:21px}}
+.a .quick .cycle-scale.rating svg{max-width:44px}
+.a .quick .cycle-question>small{display:block;margin:0;font-size:12px}
+.a .quick:has(.cycle-question) .rating{margin-top:2px}
+@media(max-width:380px){.a .quick .cycle-question h2{font-size:15px}}
+.a .quick:has(.cycle-question) .aspect{padding-block:2px}
+.a .quick:has(.cycle-question) .rating button{padding-block:2px}

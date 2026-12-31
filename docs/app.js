@@ -45,7 +45,7 @@ const focusAreas=[0,3,2]
 const cycleFocus=8
 const allAreas=[...focusAreas,cycleFocus]
 const flowNames=['Keine','Schmierblutung','Leicht','Mittel','Stark','Sehr stark']
-const cycleSymptoms=['Krämpfe','Kopfschmerzen','Rückenschmerzen','Brustspannen','Müdigkeit','Blähbauch']
+const cycleSymptoms=['Krämpfe','Kopfschmerzen','Rückenschmerzen','Brustspannen','Müdigkeit','Blähbauch','Akne','Unterleibsschmerzen','Heisshunger']
 const cycleEnabled=()=>data.focus?.includes(cycleFocus)
 const selectedAreas=()=>cycleEnabled()?[...activeFocus(),cycleFocus]:activeFocus()
 const bleeding=e=>!!(e?.periodStart||e?.periodEnd||e?.flow?.[0]>0)
@@ -63,23 +63,24 @@ function cycleDay(d,e){
   const start=Object.keys(data.entries).filter(key=>key<d&&data.entries[key].periodStart).sort().pop()
   return start?1+(Date.parse(d)-Date.parse(start))/86400000:null
 }
-function flowIcon(value){
-  const level=[0,0,1,2,3,4][value]
-  const fill=['#f6e2e9','#ffc8d8','#ff9dbb','#fa668f','#d93368'][level]
-  const shape='M24 3C21 10 8 22 8 30a16 16 0 1 0 32 0C40 22 27 10 24 3Z'
-  return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round">'+
-    '<path d="'+shape+'" fill="'+fill+'" stroke="#502137" stroke-width="1.7"/>'+
-    '<path d="M15 28q1-4 5-8" stroke="white" opacity=".8" stroke-width="3"/>'+
-    '<path d="M18 31v1m12-1v1m-10 5q4 3 8 0" stroke="'+(level===4?'#fff':'#502137')+'" stroke-width="2" fill="none"/>'+
-    (level?'<g fill="#732440">'+Array.from({length:level},(_,i)=>'<circle cx="'+(24+(i-(level-1)/2)*4.5)+'" cy="24" r="1.5"/>').join('')+'</g>':'')+'</svg>'
+const cycleLevels=['Sehr stark','Stark','Mittel','Leicht','Keine']
+function uterusFace(j){
+  const eyes=['M35 39l6 4-6 3m30-7-6 4 6 3','M38 41v4m24-4v4','M38 41v4m24-4v4','M38 41v4m24-4v4','M34 44q4-7 8 0m16 0q4-7 8 0'][j]
+  const mouth=['M42 59q8-12 16 0','M44 56q6-5 12 0','M44 54h12','M43 52q7 8 14 0','M41 51h18q-9 17-18 0Z'][j]
+  return '<svg viewBox="0 0 100 100" aria-hidden="true" fill="'+colors[j]+'" stroke="#312138" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">'+
+    '<path d="M27 34C14 16 4 25 9 41l-6 3C-6 13 15 7 33 26M73 34c13-18 23-9 18 7l6 3c9-31-12-37-30-18"/>'+
+    '<ellipse cx="12" cy="50" rx="9" ry="11"/><ellipse cx="88" cy="50" rx="9" ry="11"/>'+
+    '<path d="M24 31C28 13 72 13 76 31C81 58 60 64 58 76L57 87H43L42 76C40 64 19 58 24 31Z"/>'+
+    '<path d="M34 29q6-5 16-5" stroke="white" opacity=".65" fill="none" stroke-width="4"/>'+
+    '<path d="'+eyes+'" fill="none" stroke-width="5"/><path d="'+mouth+'" fill="'+(j===4?'#312138':'none')+'" stroke-width="4"/></svg>'
 }
 function cycleQuestion(){
   if(!cycleEnabled())return ''
-  const value=current().flow?.[0]
-  return '<div class="aspect flow-question"><div class="row"><h2>'+topicIcon(8)+'Wie stark war deine Blutung?</h2></div>'+
-    '<div class="choices rating flow-scale">'+[0,2,3,4,5].map(i=>
-      '<button style="--pick:#ffb4cb" aria-label="Blutung · '+flowNames[i]+'" aria-pressed="'+(value===i)+'" onclick="changeCycle(this,1,'+i+')">'+flowIcon(i)+'<span>'+flowNames[i]+'</span></button>').join('')+'</div>'+
-    (value===1?'<small>Schmierblutung ausgewählt</small>':'')+'</div>'
+  const value=current().cycleScore?.[0]
+  return '<div class="aspect cycle-question"><h2>'+topicIcon(8)+'Wie ging es dir heute mit deiner Periode?</h2><small>Menstruationsbeschwerden</small>'+
+    '<div id="rating8" class="choices rating cycle-scale" role="group" aria-label="Menstruationsbeschwerden">'+cycleLevels.map((label,i)=>
+      '<button style="--pick:'+colors[i]+'" aria-label="'+(i+1)+' von 5 · Beschwerden: '+label+'" aria-pressed="'+(value===i)+'" onclick="rate(8,'+i+')">'+uterusFace(i)+'<span>'+label+'</span></button>').join('')+'</div>'+
+    '</div>'
 }
 function cycleDetails(){
   if(!cycleEnabled())return ''
@@ -88,7 +89,8 @@ function cycleDetails(){
     '<div class="period-edges" role="group" aria-label="Blutung">'+
     '<button class="period-start" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+'Erster Tag der Blutung</button>'+
     '<button class="period-start period-end" aria-pressed="'+!!e.periodEnd+'" onclick="changeCycle(this,3)">'+icon(6)+'Letzter Tag der Blutung</button></div>'+
-    '<div class="tags"><button aria-pressed="'+(e.flow?.[0]===1)+'" onclick="changeCycle(this,1,1)">Schmierblutung</button></div>'+
+    '<h3>Blutungsstärke</h3><div class="tags">'+flowNames.map((name,i)=>
+      '<button aria-pressed="'+(e.flow?.[0]===i)+'" onclick="changeCycle(this,1,'+i+')">'+name+'</button>').join('')+'</div>'+
     '<h3>Beschwerden</h3><div class="tags">'+cycleSymptoms.map((label,i)=>
       '<button aria-pressed="'+!!e.cycleSymptoms?.includes(label)+'" onclick="changeCycle(this,2,'+i+')">'+label+'</button>').join('')+'</div></section>'
 }
@@ -107,22 +109,18 @@ function changeCycle(button,field,i){
     const name=cycleSymptoms[i],items=e.cycleSymptoms||[]
     e.cycleSymptoms=items.includes(name)?items.filter(t=>t!==name):[...items,name]
   }
-  const selector=button.closest('.flow-question')?'.flow-question button':'.cycle-fields button'
+  const selector='.cycle-fields button'
   const position=[...document.querySelectorAll(selector)].indexOf(button)
-  $('.flow-question').outerHTML=cycleQuestion()
   if($('.cycle-fields'))$('.cycle-fields').outerHTML=cycleDetails()
   const selected=document.querySelectorAll(selector)[position]
   selected.focus({preventScroll:true})
-  if(field===1&&i!==1&&e.flow.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    selected.querySelector('svg').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:220})
-  if(view===0)updateAction()
 }
 function topicIcon(k) {
   const paths={
     0:'<circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/>',
     3:'<path d="M20.7 14.3A9.3 9.3 0 0 1 9.7 3.1a9.5 9.5 0 1 0 11 11.2Z"/><path d="m17 2 1.1 3.1L21 6.3l-2.9 1.1L17 10.5l-1.1-3.1L13 6.3l2.9-1.2Z"/>',
     2:'<path d="M8 2v4c0 3 3 3 4 1 3-5 10-2 10 4 0 6-5 10-10 8-4-2-6-1-6 3H2c0-6 2-8 6-8 2 0 2-2 0-3-3-1-4-3-4-6V2M16 8q3 0 3 4"/>',
-    8:'<path d="M5 7A9 9 0 0 1 21 12M19 17A9 9 0 0 1 3 12M5 3v4h4m10 14v-4h-4"/><path d="M12 7c-1 2-3.3 4.4-3.3 6.2a3.3 3.3 0 0 0 6.6 0C15.3 11.4 13 9 12 7Z"/>'
+    8:'<path d="M6 8C2 2 0 7 2 11m16-3c4-6 6-1 4 3M6 8C6 3 18 3 18 8c0 6-4 6-4 12h-4C10 14 6 14 6 8Z"/><circle cx="3" cy="13" r="1.8"/><circle cx="21" cy="13" r="1.8"/>'
   }
   return '<svg class="topic-icon s'+allAreas.indexOf(k)+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[k]+'</svg>'
 }
@@ -162,7 +160,7 @@ function cycleComparison(days) {
     '<p class="sub">„Mit“ umfasst auch Schmierblutungen und markierte Anfangs- oder Endtage. „Ohne“ zählt nur Tage mit der Angabe „Keine“. Unterschiede zeigen keine Ursache.</p></section>'
 }
 function cycleStats(days){
-  const dates=days.filter(d=>cycleItems(data.entries[d]).length)
+  const dates=days.filter(d=>cycleItems(data.entries[d]).length||data.entries[d]?.cycleScore?.length)
   const starts=Object.keys(data.entries).filter(d=>data.entries[d].periodStart).sort()
   const lengths=periodLengths()
   const selected=dates.filter(d=>data.entries[d].periodStart||data.entries[d].periodEnd)
@@ -247,7 +245,7 @@ function restorePage(state) {
   editing=state.editing
   originView=state.originView
   depth=state.depth
-  if(view===1&&!visibleScores.size) visibleScores=new Set(activeFocus())
+  if(view===1&&!visibleScores.size) visibleScores=new Set(selectedAreas())
   showPage(state.y)
 }
 window.addEventListener('popstate',event=>{
@@ -271,7 +269,7 @@ function go(target,message='') {
   const push=level>depth
   if(push) rememberPage()
   editing=false
-  if(target===1) { period=1; anchor=new Date(); visibleScores=new Set(activeFocus()) }
+  if(target===1) { period=1; anchor=new Date(); visibleScores=new Set(selectedAreas()) }
   view=target
   depth=level
   if(push) history.pushState(route(),'')
@@ -315,7 +313,7 @@ function fortnightView() {
   const short=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
   const title=short(dates[0])+' – '+short(dates[13])
   const done=dates.filter(d=>data.entries[d]).length
-  const focus=activeFocus()
+  const focus=selectedAreas()
   const grid=dates.map(d=>{
     const saved=!!data.entries[d],future=d>now
     const values=saved?focus.map(k=>data.entries[d][scoreKeys[k]]?.[0]):[]
@@ -361,7 +359,7 @@ function updateAction() {
 }
 function entryAction() {
   const saved=!!data.entries[day], form=view===2
-  const save=form||(!saved&&(activeFocus().some(k=>current()[scoreKeys[k]]?.length)||(cycleEnabled()&&cycleItems(current()).length)||current().note?.trim()))
+  const save=form||(!saved&&(selectedAreas().some(k=>current()[scoreKeys[k]]?.length)||(cycleEnabled()&&cycleItems(current()).length)||current().note?.trim()))
   const label=save?(saved?'Änderungen speichern':'Tag speichern'):saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
   const date=new Date(day+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
   const extra=!form&&!saved&&save
@@ -381,9 +379,9 @@ function saveEntry() {
   }
 }
 function dayFaces(e) {
-  const faces=focusAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
+  const faces=allAreas.filter(k=>e[scoreKeys[k]]?.length).map(k=>{
     const j=e[scoreKeys[k]][0]
-    return '<span class="day-score">'+aspectFace(k,j)+'<small>'+labels[k]+'</small><strong>'+options[0][j]+' · '+(j+1)+'/5</strong></span>'
+    return '<span class="day-score">'+aspectFace(k,j)+'<small>'+(k===cycleFocus?'Beschwerden':labels[k])+'</small><strong>'+(k===cycleFocus?cycleLevels[j]:options[0][j])+' · '+(j+1)+'/5</strong></span>'
   }).join('')
   return faces?'<span class="day-faces">'+faces+'</span>':''
 }
@@ -405,7 +403,7 @@ function historyRow(d,newMonth) {
   yesterday.setDate(yesterday.getDate()-1)
   const when=d===today()?'Heute':d===dateKey(yesterday)?'Gestern':fmt(d).split(',')[0]
   const heading=newMonth?'<h2 class="history-month">'+new Date(d+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'})+'</h2>':''
-  const faces=focusAreas.map(k=>{
+  const faces=allAreas.map(k=>{
     const j=entry?.[scoreKeys[k]]?.[0]
     return j===undefined?'':'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
   }).join('')
@@ -413,9 +411,9 @@ function historyRow(d,newMonth) {
       (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span><span class="history-faces">'+faces+'</span>'+icon(2)+'</button>'
 }
 function matchesHistory(e) {
-  const keys=filters.aspect===''?focusAreas:[Number(filters.aspect)]
+  const keys=filters.aspect===''?allAreas:[Number(filters.aspect)]
   if(filters.low&&!keys.some(k=>e[scoreKeys[k]]?.[0]<=1))return false
-  if(filters.aspect===String(cycleFocus)&&!cycleItems(e).length)return false
+  if(filters.aspect===String(cycleFocus)&&!e.cycleScore?.length&&!cycleItems(e).length)return false
   if(filters.aspect!==''&&filters.aspect!==String(cycleFocus)&&!filters.low){
     const k=keys[0]
     const details=k===0?[e.tags0,e.tags1,e.tags2,e.moodText]:k===3?[e.rest,e.bed,e.wake,e[3]]:[e[2],e.tags3,e.tags4]
@@ -454,8 +452,6 @@ function filterHistory(reset=false) {
   }
   filters.query=$('#query').value
   filters.aspect=$('#filter-aspect').value
-  $('#low').disabled=filters.aspect===String(cycleFocus)
-  if($('#low').disabled)$('#low').checked=false
   filters.only=$('#only').checked
   filters.low=$('#low').checked
   historyLimit=28
@@ -479,7 +475,7 @@ function observeHistory(){
 function historyView() {
   return '<h1>Verlauf</h1><div class="search-row"><input type="search" id="query" aria-label="Notizen und Aktivitäten suchen" placeholder="Suchen …" oninput="filterHistory()">'+
     '<select id="filter-aspect" aria-label="Aspekt" onchange="filterHistory()"><option value="">Alle Aspekte</option>'+allAreas.map(k=>'<option value="'+k+'" '+(filters.aspect===String(k)?'selected':'')+'>'+labels[k]+'</option>').join('')+'</select></div>'+
-    '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.aspect===String(cycleFocus)?'disabled ':'')+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
+    '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
 }
 function summary(e) {
   return dayFaces(e)+(cycleItems(e).length?'<p>'+esc(cycleItems(e).join(' · '))+'</p>':'')+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
@@ -701,10 +697,10 @@ function downloadBackup() {
   if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
 }
 function exportCsv() {
-  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)','Periodenbeginn','Periodenende','Blutungsstärke','Zyklusbeschwerden']]
+  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)','Periodenbeginn','Periodenende','Blutungsstärke','Zyklusbeschwerden','Periodenbefinden (1–5)']]
   for(const day of Object.keys(data.entries).sort()) {
     const e=data.entries[day]
-    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):''),e.periodStart?'Ja':'',e.periodEnd?'Ja':'',flowNames[e.flow?.[0]],e.cycleSymptoms?.join(', ')])
+    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):''),e.periodStart?'Ja':'',e.periodEnd?'Ja':'',flowNames[e.flow?.[0]],e.cycleSymptoms?.join(', '),e.cycleScore?.length?String(e.cycleScore[0]+1):''])
   }
   function cell(value='') {
     const safe=/^\s*[=+@-]/.test(value)?"'"+value:value
@@ -744,7 +740,7 @@ function readBackup(text) {
       if(k==='cycleSymptoms'&&validTags(v)&&v.every(t=>cycleSymptoms.includes(t)))continue
       if(['note','moodText'].includes(k)&&typeof v==='string') continue
       if(['bed','wake'].includes(k)&&validTime(v)) continue
-      if(['sleepScore','gutScore'].includes(k)&&validList(v,5)&&v.length<=1) continue
+      if(['sleepScore','gutScore','cycleScore'].includes(k)&&validList(v,5)&&v.length<=1) continue
       if(k==='rest'&&(v===''||rested.includes(v))) continue
       if(/^tags[0-4]$/.test(k)&&validTags(v)) continue
       if(!/^[0-6]$/.test(k)||!validList(v,restoredOptions[k].length)) throw Error()

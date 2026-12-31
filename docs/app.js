@@ -378,15 +378,18 @@ function saveEntry() {
   }
 }
 function dayPreview(e) {
-  const items=[
-    ...cycleItems(e),...(e.tags0||[]),...(e.tags1||[]),...(e.tags2||[]),e.rest,
-    [e.bed,e.wake].filter(Boolean).join(' – '),
-    ...[2,3,1,6,4,5].flatMap(k=>(e[k]||[]).map(j=>options[k][j])),
-    ...(e.tags3||[]),...(e.tags4||[])
-  ].filter(Boolean)
-  const text=[e.note,e.moodText].filter(Boolean).join(' · ')
-  return (items.length?'<span class="day-tags">'+esc([...new Set(items)].join(' · '))+'</span>':'')+
-    (text?'<span class="day-note">'+esc(text)+'</span>':'')
+  const {details,other}=entryDetails(e)
+  const line=(title,text,symbol='',tone='')=>'<span class="history-line '+tone+'">'+symbol+'<strong>'+title+'</strong><span>'+esc(text)+'</span></span>'
+  const groups=allAreas.map(k=>{
+    const j=e[scoreKeys[k]]?.[0]
+    const items=k===3&&e.bed&&e.wake?[...details[k].slice(0,2),['Zeiten',e.bed+'–'+e.wake]]:details[k]
+    const parts=items.filter(([,v])=>v).map(([name,v])=>['Blutung','Zubettgehen','Aufwachen'].includes(name)?name+' '+v:v)
+    if(j===undefined&&!parts.length)return ''
+    const rating=j===undefined?'':(k===cycleFocus?cycleLevels[j]:options[0][j])
+    const symbol=j===undefined?topicIcon(k):'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
+    return line(labels[k],parts.join(' · ')||rating,symbol,'s'+allAreas.indexOf(k))
+  }).join('')
+  return groups+other.map(([name,v])=>v?line(name,v):'').join('')+(e.note?line('Notiz',e.note):'')
 }
 const filters={query:'',aspect:'',only:false,low:false}
 function historyRow(d,newMonth) {
@@ -395,12 +398,8 @@ function historyRow(d,newMonth) {
   yesterday.setDate(yesterday.getDate()-1)
   const when=d===today()?'Heute':d===dateKey(yesterday)?'Gestern':fmt(d).split(',')[0]
   const heading=newMonth?'<h2 class="history-month">'+new Date(d+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'})+'</h2>':''
-  const faces=allAreas.map(k=>{
-    const j=entry?.[scoreKeys[k]]?.[0]
-    return j===undefined?'':'<span role="img" aria-label="'+labels[k]+' '+(j+1)+' von 5">'+aspectFace(k,j)+'</span>'
-  }).join('')
   return heading+'<button class="history-day'+(entry?'':' missing')+'" onclick="openDay(&quot;'+d+'&quot;)"><span class="history-date"><strong>'+when+'</strong><small>'+d.split('-').reverse().join('.')+'</small></span><span class="history-summary">'+
-      (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span><span class="history-faces">'+faces+'</span>'+icon(2)+'</button>'
+      (entry?(dayPreview(entry)||'Eingetragen'):'Kein Eintrag')+'</span>'+icon(2)+'</button>'
 }
 function matchesHistory(e) {
   const keys=filters.aspect===''?allAreas:[Number(filters.aspect)]
@@ -469,7 +468,7 @@ function historyView() {
     '<select id="filter-aspect" aria-label="Aspekt" onchange="filterHistory()"><option value="">Alle Aspekte</option>'+allAreas.map(k=>'<option value="'+k+'" '+(filters.aspect===String(k)?'selected':'')+'>'+labels[k]+'</option>').join('')+'</select></div>'+
     '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
 }
-function summary(e) {
+function entryDetails(e) {
   const values=k=>e[k]?.map(j=>options[k][j]).join(', ')
   const tags=i=>e[tagKey(i)]?.join(', ')
   const details={
@@ -479,6 +478,10 @@ function summary(e) {
     8:[['Periode',[e.periodStart?'Erster Tag':'',e.periodEnd?'Letzter Tag':''].filter(Boolean).join(' und ')],
        ['Blutung',flowNames[e.flow?.[0]]],['Beschwerden',e.cycleSymptoms?.join(', ')]]
   }
+  return {details,other:[1,6,4,5].map(k=>[labels[k],values(k)])}
+}
+function summary(e) {
+  const {details,other}=entryDetails(e)
   const rows=items=>items.filter(([,v])=>v).map(([name,v])=>
     '<div class="detail-line"><dt>'+name+'</dt><dd>'+esc(v)+'</dd></div>').join('')
   const groups=allAreas.map(k=>{
@@ -491,7 +494,7 @@ function summary(e) {
       (k===cycleFocus?'Menstruationsbeschwerden':labels[k])+'</h3>'+rating+'</div>'+
       (description?'<dl>'+description+'</dl>':'')+'</div>'
   }).join('')
-  const legacy=rows([1,6,4,5].map(k=>[labels[k],values(k)]))
+  const legacy=rows(other)
   return '<div class="day-details">'+groups+
     (legacy?'<div class="day-group"><h3>Weitere Angaben</h3><dl>'+legacy+'</dl></div>':'')+
     (e.note?'<div class="day-group"><h3>Tagesnotiz</h3><p>'+esc(e.note)+'</p></div>':'')+'</div>'

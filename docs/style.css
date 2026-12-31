@@ -198,7 +198,7 @@ main:has(.daily) .daily .cta{position:static;margin-top:12px;box-shadow:none}
 .focus-picks button{padding:10px 1px;border:1px solid var(--rule);font-size:14px}
 .focus-picks button[aria-pressed=true]{color:var(--tone);border-color:currentColor;background:color-mix(in srgb,var(--tone) 9%,transparent)}
 .focus-picks svg{display:block;width:18px;height:18px;margin:0 auto 4px}
-.focus-picks [aria-pressed=false] svg{visibility:hidden}
+.focus-picks [aria-pressed=false] svg:last-child{visibility:hidden}
 #setup h2,.focus-controls h2{margin-top:4px}
 #setup #routine,#symptom-setup{border-top:1px solid var(--rule);margin:20px 0;padding-top:12px}
 #setup .cta{position:sticky;bottom:10px}
@@ -403,3 +403,19 @@ header .brand svg{width:25px;height:25px}
 .cycle-stats{margin-top:14px}
 .cycle-stats .date-row{text-align:left}
 @media(min-width:1000px){.daily>.note-field{grid-row:auto}}
+.topic-icon{display:inline-block;vertical-align:middle;flex:none;width:20px;height:20px;margin-right:7px;color:var(--tone)}
+.focus-picks .topic-icon{height:21px;width:21px;margin:0}
+.focus-picks button{gap:4px}
+.period-edges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.period-edges button{padding:9px 4px;justify-content:center}
+.cycle-mark.end{border-radius:2px}
+.cycle-pair{border-top:1px solid var(--rule);padding:12px 0}
+.cycle-pair h3{margin:0 0 8px;font-size:16px}
+.cycle-bar{display:grid;grid-template-columns:38px 1fr 30px 60px;align-items:center;gap:6px;font-size:14px;margin:6px 0;font-variant-numeric:tabular-nums}
+.cycle-bar strong,.cycle-bar small{text-align:right}
+.cycle-bar .cycle-track{height:10px;border-radius:6px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.cycle-bar i{display:block;height:100%;border-radius:inherit;background:#ffafc5}
+.cycle-bar:last-child i{background:#a5cfff}
+.light .cycle-bar i{background:#ae3d63}
+.light .cycle-bar:last-child i{background:#326aa1}
+@media(max-width:360px){.focus-picks svg:last-child{width:13px}.focus-picks .topic-icon{width:17px}.focus-picks button{gap:3px}}

@@ -16,9 +16,11 @@ Mit der Zurück-Taste oder der Zurück-Geste gelangst du vom geöffneten Tag zur
 
 ## Zyklus
 
-Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit anderen Bereichen. Markiere den ersten Tag einer Periode ausdrücklich. Du kannst die Blutungsstärke und mehrere Beschwerden unabhängig voneinander erfassen. Ein leeres Feld bedeutet keine Angabe.
+Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit anderen Bereichen. Markiere den ersten und den letzten Tag deiner Periode. Bei einer eintägigen Periode kannst du beide Felder am selben Tag auswählen. Du kannst die Blutungsstärke und mehrere Beschwerden unabhängig voneinander erfassen. Ein leeres Feld bedeutet keine Angabe.
 
-Der markierte Beginn zählt als Zyklustag 1. Im Kalender kennzeichnet ein rosa Punkt eine Blutung oder Schmierblutung, ein Ring den Beginn. Unter **Verlauf** kannst du nach Zykluseinträgen filtern. Die **Auswertungen** zählen dokumentierte Blutungstage und Beschwerden und zeigen die Abstände zwischen markierten Starttagen. Fehlende Einträge werden nicht geschätzt. Es gibt keine Vorhersage.
+Der markierte Beginn zählt als Zyklustag 1. Im Kalender kennzeichnet ein rosa Punkt eine Blutung oder Schmierblutung, ein Ring den Beginn und ein Quadrat das Ende. Die angezeigte Dauer zählt beide Grenztage mit, auch über Monatsgrenzen hinweg. Unter **Verlauf** kannst du nach Zykluseinträgen filtern. Die **Auswertungen** zählen dokumentierte Blutungstage und Beschwerden und zeigen die Abstände zwischen markierten Starttagen. Fehlende Einträge werden nicht geschätzt. Es gibt keine Vorhersage.
+
+**Mit und ohne Blutung** vergleicht im Monat und Jahr die Durchschnittswerte der eingeblendeten Aspekte Stimmung, Schlaf und Verdauung. Pro Gruppe und Aspekt braucht es mindestens fünf bewertete Tage. Als Blutung zählen auch Schmierblutungen und explizit markierte Start- und Endtage. Für die Vergleichsgruppe zählt nur die Angabe „Keine“. Tage ohne Blutungsangabe werden nicht ergänzt. Die Vergleiche beschreiben Beobachtungen und belegen keine Ursache.
 
 Zyklusdaten bleiben auf dem Gerät und sind im unverschlüsselten JSON-Backup und CSV-Export enthalten.
 

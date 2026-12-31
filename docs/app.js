@@ -12,7 +12,7 @@ const defaults = [
   ['Wenig','Mittel','Viel'],
   ['Zu wenig','Genau richtig','Zu viel']
 ]
-const colors = ['#ff9282','#ffb779','#ffdc79','#ffce55','#8bdfbb']
+const colors = ['#ff9282','#ffb779','#ffdc79','#bfe56e','#8bdfbb']
 const palette = ['#95d5ff','#ffd587','#94e1b4','#ffaaa1','#c6b3ff','#ffb8d8']
 const dateKey = date => date.toLocaleDateString('sv-SE')
 const today = () => dateKey(new Date())
@@ -48,15 +48,15 @@ const flowNames=['Keine','Schmierblutung','Leicht','Mittel','Stark','Sehr stark'
 const cycleSymptoms=['Krämpfe','Kopfschmerzen','Rückenschmerzen','Brustspannen','Müdigkeit','Blähbauch']
 const cycleEnabled=()=>data.focus?.includes(cycleFocus)
 const selectedAreas=()=>cycleEnabled()?[...activeFocus(),cycleFocus]:activeFocus()
-const bleeding=e=>!!(e?.periodStart||e?.flow?.[0]>0)
+const bleeding=e=>!!(e?.periodStart||e?.periodEnd||e?.flow?.[0]>0)
 function cycleItems(e){
   if(!e)return []
   const flow=e.flow?.[0]
-  return [e.periodStart?'Periodenbeginn':'',flow===undefined?'':'Blutung · '+flowNames[flow],...(e.cycleSymptoms||[])].filter(Boolean)
+  return [e.periodStart?'Periodenbeginn':'',e.periodEnd?'Periodenende':'',flow===undefined?'':'Blutung · '+flowNames[flow],...(e.cycleSymptoms||[])].filter(Boolean)
 }
 function cycleMark(e){
   if(!cycleEnabled()||!bleeding(e))return ''
-  return '<span class="cycle-mark'+(e.periodStart?' start':'')+'" aria-hidden="true"></span>'
+  return '<span class="cycle-mark'+(e.periodStart?' start':'')+(e.periodEnd?' end':'')+'" aria-hidden="true"></span>'
 }
 function cycleDay(d,e){
   if(e?.periodStart)return 1
@@ -66,8 +66,10 @@ function cycleDay(d,e){
 function cycleFields(){
   if(!cycleEnabled())return ''
   const e=current(),index=cycleDay(day,e)
-  return '<div class="cycle-fields"><div class="row"><h2>Zyklus</h2><small>'+(index?'Zyklustag '+index:'')+'</small></div>'+
-    '<button class="period-start" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+' Erster Tag der Periode</button>'+
+  return '<div class="cycle-fields"><div class="row"><h2>'+topicIcon(8)+'Zyklus</h2><small>'+(index?'Zyklustag '+index:'')+'</small></div>'+
+    '<div class="period-edges" role="group" aria-label="Periode">'+
+    '<button class="period-start" aria-label="Erster Tag der Periode" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+'Erster Tag</button>'+
+    '<button class="period-start period-end" aria-label="Letzter Tag der Periode" aria-pressed="'+!!e.periodEnd+'" onclick="changeCycle(this,3)">'+icon(6)+'Letzter Tag</button></div>'+
     '<h3>Blutungsstärke</h3><div class="tags">'+flowNames.map((label,i)=>
       '<button aria-pressed="'+(e.flow?.[0]===i)+'" onclick="changeCycle(this,1,'+i+')">'+label+'</button>').join('')+'</div>'+
     '<h3>Beschwerden</h3><div class="tags">'+cycleSymptoms.map((label,i)=>
@@ -78,9 +80,12 @@ function changeCycle(button,field,i){
   if(field===0){
     e.periodStart=e.periodStart?'':'start'
     if(e.periodStart&&e.flow?.[0]===0)e.flow=[]
+  }else if(field===3){
+    e.periodEnd=e.periodEnd?'':'end'
+    if(e.periodEnd&&e.flow?.[0]===0)e.flow=[]
   }else if(field===1){
     e.flow=e.flow?.[0]===i?[]:[i]
-    if(e.flow[0]===0)e.periodStart=''
+    if(e.flow[0]===0){e.periodStart='';e.periodEnd=''}
   }else{
     const name=cycleSymptoms[i],items=e.cycleSymptoms||[]
     e.cycleSymptoms=items.includes(name)?items.filter(t=>t!==name):[...items,name]
@@ -91,19 +96,66 @@ function changeCycle(button,field,i){
   document.querySelectorAll('.cycle-fields button')[position].focus({preventScroll:true})
   if(view===0)updateAction()
 }
+function topicIcon(k) {
+  const paths={
+    0:'<circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/>',
+    3:'<path d="M20.7 14.3A9.3 9.3 0 0 1 9.7 3.1a9.5 9.5 0 1 0 11 11.2Z"/><path d="m17 2 1.1 3.1L21 6.3l-2.9 1.1L17 10.5l-1.1-3.1L13 6.3l2.9-1.2Z"/>',
+    2:'<path d="M8 2v4c0 3 3 3 4 1 3-5 10-2 10 4 0 6-5 10-10 8-4-2-6-1-6 3H2c0-6 2-8 6-8 2 0 2-2 0-3-3-1-4-3-4-6V2M16 8q3 0 3 4"/>',
+    8:'<path d="M5 7A9 9 0 0 1 21 12M19 17A9 9 0 0 1 3 12M5 3v4h4m10 14v-4h-4"/><path d="M12 7c-1 2-3.3 4.4-3.3 6.2a3.3 3.3 0 0 0 6.6 0C15.3 11.4 13 9 12 7Z"/>'
+  }
+  return '<svg class="topic-icon s'+allAreas.indexOf(k)+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[k]+'</svg>'
+}
+function periodLengths() {
+  const lengths=new Map()
+  let start
+  for(const d of Object.keys(data.entries).sort()) {
+    const e=data.entries[d]
+    if(e.periodStart)start=d
+    if(e.periodEnd&&start) {
+      lengths.set(d,1+(Date.parse(d)-Date.parse(start))/86400000)
+      start=null
+    }
+  }
+  return lengths
+}
+function cycleComparison(days) {
+  const keys=focusAreas.filter(k=>visibleScores.has(k))
+  if(!keys.length||period===0)return ''
+  const entries=days.map(d=>data.entries[d]).filter(Boolean)
+  const groups=[entries.filter(bleeding),entries.filter(e=>e.flow?.[0]===0)]
+  const compare=keys.map(k=>{
+    const samples=groups.map(group=>group.map(e=>e[scoreKeys[k]]?.[0]).filter(Number.isInteger))
+    const enough=samples.every(a=>a.length>=5)
+    const bars=samples.map((a,i)=>{
+      if(!enough)return '<small>'+(i?'Ohne':'Mit')+' · '+a.length+(a.length===1?' Tag':' Tage')+'</small> '
+      const mean=1+a.reduce((sum,v)=>sum+v,0)/a.length
+      return '<div class="cycle-bar"><span>'+(i?'Ohne':'Mit')+'</span>'+
+        '<span class="cycle-track"><i style="width:'+(mean*20)+'%"></i></span>'+
+        '<strong>'+mean.toFixed(1).replace('.',',')+'</strong><small>'+a.length+(a.length===1?' Tag':' Tage')+'</small></div>'
+    }).join('')
+    return '<div class="cycle-pair'+(enough?'':' pending')+'"><h3>'+topicIcon(k)+labels[k]+'</h3>'+bars+
+      (enough?'':'<small> · Noch zu wenige Werte</small>')+'</div>'
+  }).join('')
+  return '<section class="cycle-compare"><h2>Mit und ohne Blutung</h2>'+
+    '<p class="sub">Durchschnitt von 1 bis 5 im gewählten Zeitraum. Mindestens 5 bewertete Tage je Gruppe.</p>'+compare+
+    '<p class="sub">„Mit“ umfasst auch Schmierblutungen und markierte Anfangs- oder Endtage. „Ohne“ zählt nur Tage mit der Angabe „Keine“. Unterschiede zeigen keine Ursache.</p></section>'
+}
 function cycleStats(days){
   const dates=days.filter(d=>cycleItems(data.entries[d]).length)
   const starts=Object.keys(data.entries).filter(d=>data.entries[d].periodStart).sort()
-  const selected=starts.filter(d=>days.includes(d))
+  const lengths=periodLengths()
+  const selected=dates.filter(d=>data.entries[d].periodStart||data.entries[d].periodEnd)
   const count=dates.filter(d=>bleeding(data.entries[d])).length
   const symptoms=cycleSymptoms.map(t=>[t,dates.filter(d=>data.entries[d].cycleSymptoms?.includes(t)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1])
-  return '<section class="cycle-stats"><h2>Zyklus</h2>'+
+  return '<section class="cycle-stats"><h2>'+topicIcon(8)+'Zyklus</h2>'+
     (!dates.length?'<p class="sub">Keine Zyklusangaben im Zeitraum.</p>':
     '<p>'+count+(count===1?' Tag':' Tage')+' mit Blutung inkl. Schmierblutung · '+dates.length+(dates.length===1?' Tag erfasst':' Tage erfasst')+'</p>'+
     selected.map(d=>{
-      const previous=starts[starts.indexOf(d)-1]
+      const e=data.entries[d],length=lengths.get(d)
+      const previous=e.periodStart&&starts[starts.indexOf(d)-1]
       const gap=previous?(Date.parse(d)-Date.parse(previous))/86400000:null
-      return '<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)"><span>Beginn · '+d.split('-').reverse().join('.')+(gap?'<br><small>Abstand zum vorigen Beginn · '+gap+' Tage</small>':'')+'</span>'+icon(2)+'</button>'
+      return '<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)"><span>'+(e.periodStart?(e.periodEnd?'Beginn und Ende':'Beginn'):'Ende')+' · '+d.split('-').reverse().join('.')+
+        (length?'<br><small>Dauer · '+length+(length===1?' Tag':' Tage')+'</small>':'')+(gap?'<br><small>Abstand zum vorigen Beginn · '+gap+' Tage</small>':'')+'</span>'+icon(2)+'</button>'
     }).join('')+symptoms.map(([t,n])=>'<div class="row tagrow"><span>'+t+'</span><strong>'+n+(n===1?' Tag':' Tage')+'</strong></div>').join(''))+'</section>'
 }
 function activeFocus() {
@@ -123,7 +175,7 @@ function persist(next) {
   }
 }
 const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+['M4 4h16v17H4zM8 2v5m8-5v5M4 10h16','M4 20v-7m8 7V4m8 16V9','M5 12h14m-6-6 6 6-6 6','M5 12h14m-8-6-6 6 6 6','M5 12h14M12 5v14','M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4','M4 12l5 5L20 6','M4 7h16M4 12h16M4 17h16','M3 7h18M3 17h18M7 4v6M16 14v6'][n]+'"/></svg>'
-function face(i){return '<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="77" fill="'+colors[i]+'"/><g stroke="#182e47" stroke-width="6" fill="none" stroke-linecap="round"><path d="'+(i>2?'M42 72q10-19 20 0m36 0q10-19 20 0':'M52 63v10m56-10v10')+'"/><path d="'+['M52 113q28-37 56 0','M61 106q19-18 38 0','M62 102h36','M52 96q28 39 56 0','M50 93h60q-30 55-60 0Z'][i]+'" fill="'+(i===4?'#182e47':'none')+'"/></g><g fill="#f37866" opacity=".55"><ellipse cx="35" cy="89" rx="12" ry="7"/><ellipse cx="125" cy="89" rx="12" ry="7"/></g></svg>'}
+function face(i,color=colors[i]){return '<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="77" fill="'+color+'"/><g stroke="#182e47" stroke-width="6" fill="none" stroke-linecap="round"><path d="'+(i>2?'M42 72q10-19 20 0m36 0q10-19 20 0':'M52 63v10m56-10v10')+'"/><path d="'+['M52 113q28-37 56 0','M61 106q19-18 38 0','M62 102h36','M52 96q28 39 56 0','M50 93h60q-30 55-60 0Z'][i]+'" fill="'+(i===4?'#182e47':'none')+'"/></g><g fill="#f37866" opacity=".55"><ellipse cx="35" cy="89" rx="12" ry="7"/><ellipse cx="125" cy="89" rx="12" ry="7"/></g></svg>'}
 function choose(k,j) {
   const a = current()[k] || []
   const exclusive = k===2 ? 0 : k===4 ? 3 : -1
@@ -280,7 +332,7 @@ function toggleNote(el){
   expandedNote=el.open?day:''
 }
 function quickForm() {
-  return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
+  return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+topicIcon(k)+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
     cycleFields()+noteField()+'</div>'
 }
 function updateAction() {
@@ -425,12 +477,12 @@ function entryView() {
   return '<div class="daily"><h1>'+fmt(day)+'</h1>'+
     focus.map(k=>{
       const j=e[scoreKeys[k]]?.[0]
-      return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
+      return '<div class="aspect"><div class="row"><h2>'+topicIcon(k)+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
     cycleFields()+noteField()+
     (focus.length?'<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>':'')+
     (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
-    focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+labels[k]+'</h3>'+
+    focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+topicIcon(k)+labels[k]+'</h3>'+
       (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+'</div>'
 }
 function removeDay(d) {
@@ -457,7 +509,7 @@ function foodStats() {
 }
 function focusControls() {
   return '<div class="focus-controls"><h2>Mein Fokus</h2><div class="focus-picks">'+allAreas.map(k=>
-    '<button class="s'+allAreas.indexOf(k)+'" data-focus="'+k+'" aria-pressed="'+(activeFocus().includes(k)||k===cycleFocus&&!!cycleEnabled())+'" onclick="toggleFocus(this)">'+icon(6)+labels[k]+'</button>'
+    '<button class="s'+allAreas.indexOf(k)+'" data-focus="'+k+'" aria-pressed="'+(activeFocus().includes(k)||k===cycleFocus&&!!cycleEnabled())+'" onclick="toggleFocus(this)">'+topicIcon(k)+labels[k]+icon(6)+'</button>'
   ).join('')+'</div><small id="focus-status" role="status">'+(data.focus?'Änderungen werden sofort gespeichert.':'Wähle mindestens einen Bereich.')+'</small></div>'
 }
 function chosenFocus() {
@@ -628,10 +680,10 @@ function downloadBackup() {
   if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
 }
 function exportCsv() {
-  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)','Periodenbeginn','Blutungsstärke','Zyklusbeschwerden']]
+  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)','Periodenbeginn','Periodenende','Blutungsstärke','Zyklusbeschwerden']]
   for(const day of Object.keys(data.entries).sort()) {
     const e=data.entries[day]
-    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):''),e.periodStart?'Ja':'',flowNames[e.flow?.[0]],e.cycleSymptoms?.join(', ')])
+    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):''),e.periodStart?'Ja':'',e.periodEnd?'Ja':'',flowNames[e.flow?.[0]],e.cycleSymptoms?.join(', ')])
   }
   function cell(value='') {
     const safe=/^\s*[=+@-]/.test(value)?"'"+value:value
@@ -665,6 +717,7 @@ function readBackup(text) {
   for(const [d,e] of Object.entries(copy.entries)) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
     for(const [k,v] of Object.entries(e)) {
+      if(k==='periodEnd'&&(v===''||v==='end'&&e.flow?.[0]!==0))continue
       if(k==='periodStart'&&(v===''||v==='start'&&e.flow?.[0]!==0))continue
       if(k==='flow'&&validList(v,flowNames.length)&&v.length<=1)continue
       if(k==='cycleSymptoms'&&validTags(v)&&v.every(t=>cycleSymptoms.includes(t)))continue
@@ -746,7 +799,7 @@ function render() {
     const target=[0,4,1,3][i]
     return '<button aria-current="'+((back?originView:view)===target)+'" onclick="'+(target===0?'day=today();':'')+'go('+target+')">'+icon([0,7,1,8][i])+name+'</button>'
   }).join('')
-  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3)+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[fortnightView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0||(view===2&&(editing||!data.entries[day]))?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
+  app.innerHTML='<header>'+(back?'<button onclick="history.back()">'+icon(3)+' Zurück</button>':'<b class="brand">'+face(3,'#ffce55')+'Tagesform</b>')+(view===2?date:'')+'</header><main>'+[fortnightView,stats,entryView,settings,historyView][view]()+'<div role="status" id="message"></div></main>'+(data.focus?'<footer>'+(view===0||(view===2&&(editing||!data.entries[day]))?entryAction():'')+'<nav>'+nav+'</nav></footer>':'')
   const plot=$('.plot-scroll')
   if(plot)plot.scrollLeft=plot.scrollWidth*Number(plot.dataset.end)-plot.clientWidth
   if(view===4){ $('#query').value=filters.query; observeHistory() }

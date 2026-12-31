@@ -185,7 +185,6 @@ function shiftPeriod(n) {
   if(period===2) anchor=new Date(anchor.getFullYear()+n,0,1)
   render()
 }
-const calendarColors=['#ff9282','#ffb779','#ffdc79','#bee38c','#8bdfbb']
 function calendarFaces(selected,values) {
   return '<span class="calendar-faces" aria-hidden="true">'+values.map((v,i)=>
     v===undefined?'<i></i>':aspectFace(selected[i],v)
@@ -196,7 +195,7 @@ function scoreCalendar(days,selected) {
   const now=today()
   const multi=selected.length>1
   const names=selected.map(k=>labels[k])
-  const shades=calendarColors
+  const shades=colors
   const key=shades.map((c,i)=>'<span style="background:'+c+'">'+(i+1)+'</span>').join('')
   const cells=days.map(d=>{
     const values=selected.map(k=>data.entries[d]?.[scoreKeys[k]]?.[0])
@@ -209,7 +208,7 @@ function scoreCalendar(days,selected) {
   return '<div class="score-month'+(multi?' multi':'')+'"><small>'+(multi?'Von links nach rechts · '+names.join(' / ') :(names[0]||'Zyklus'))+'</small>'+
     '<div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     '<span></span>'.repeat(first)+cells+'</div>'+(selected.length?'<div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
-    '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small>':'')+(cycleEnabled()?'<small class="cycle-key">Rosa Punkt · Blutung &nbsp; Ring · Beginn</small>':'')+'</div>'
+    '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small>':'')+(cycleEnabled()?'<small class="cycle-key">Punkt · Blutung &nbsp; Ring · Beginn &nbsp; Quadrat · Ende</small>':'')+'</div>'
 }
 function comparison(buckets,title,days) {
   const series=focusAreas.map(k=>buckets.map(keys=>{
@@ -366,7 +365,7 @@ function stats() {
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
   let html='<h1>Auswertungen</h1>'+controls+
     (visibleScores.size?comparison(buckets,title,days)+observations(rows,start):period===1?scoreCalendar(days,[]):'')+
-    (cycleEnabled()?cycleStats(days):'')
+    (cycleEnabled()?cycleStats(days)+cycleComparison(days):'')
   if(visibleScores.has(0)) {
     if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)
     if(rows.some(e=>score(e)&&e.tags1?.length)) html+='<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)

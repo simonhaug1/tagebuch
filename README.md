@@ -10,7 +10,7 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 
 1. Wähle unter **Einstellungen → Mein Fokus** aus, welche Bereiche du festhalten möchtest. Zyklus ist anfangs ausgeschaltet.
 2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Mit den Pfeilen blätterst du jeweils zwei Wochen weiter. Ein gelber Rahmen markiert heute, Mint gespeicherte Tage und Grau offene Tage. Wähle einen Tag, tippe auf die Smileys und öffne bei Bedarf mit dem Stift die Notiz.
-3. Tippe unten rechts auf **Tag speichern**. Für Details öffne **Weitere Angaben**. Deine Auswahl bleibt dabei erhalten. Ohne Schnellbewertung gelangst du über **Eintrag hinzufügen** oder **Eintrag nachtragen** zum vollständigen Formular. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
+3. Tippe unten rechts auf **Tag speichern**. Für Details öffne **Weitere Angaben**. Deine Auswahl bleibt dabei erhalten. Ohne Schnellbewertung gelangst du über **Eintrag hinzufügen** oder **Eintrag nachtragen** zum vollständigen Formular. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen tippst du am Ende des Bearbeitungsformulars oder in der Tagesansicht im **Verlauf** auf **Eintrag löschen** und bestätigst das Datum.
 
 Mit der Zurück-Taste oder der Zurück-Geste gelangst du vom geöffneten Tag zur vorherigen Ansicht. Aus Verlauf, Auswertungen und Einstellungen kommst du zurück zu **Eintrag**. Auf der Startseite bleibt die normale Zurück-Funktion deines Geräts aktiv.
 

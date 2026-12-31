@@ -501,11 +501,12 @@ function summary(e) {
 }
 function entryView() {
   const saved=data.entries[day]
+  const deleteButton=saved?'<button class="danger delete-day" onclick="removeDay(day)">Eintrag löschen</button>':''
   if(saved && !editing) {
     const title=day===today()?'Heute schon eingetragen':'Tag bereits eingetragen'
     return '<div class="sky saved"><small>'+fmt(day)+'</small><h1>'+icon(6)+' '+title+'</h1></div>'+
       '<article class="entry">'+summary(saved)+'</article>'+
-      '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button><button class="danger" onclick="removeDay(day)">Eintrag löschen</button>'
+      '<button class="cta" onclick="openDay(day,true)">'+icon(5)+' Eintrag bearbeiten</button>' + deleteButton
   }
   const e=current()
   const focus=activeFocus()
@@ -518,7 +519,7 @@ function entryView() {
     '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
     (selectedAreas().length>1?'<div class="jumps">'+selectedAreas().map(k=>'<button class="s'+allAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
     focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+topicIcon(k)+labels[k]+'</h3>'+
-      (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+cycleDetails()+'</div>'
+      (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+cycleDetails()+deleteButton+'</div>'
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return

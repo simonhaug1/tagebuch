@@ -210,6 +210,25 @@ function scoreCalendar(days,selected) {
     '<span></span>'.repeat(first)+cells+'</div>'+(selected.length?'<div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
     '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small>':'')+(cycleEnabled()?'<small class="cycle-key">Punkt · Blutung &nbsp; Ring · Beginn &nbsp; Quadrat · Ende</small>':'')+'</div>'
 }
+function cycleBands(days,step,height) {
+  if(!cycleEnabled()||period===2)return ''
+  const spans=[...periodLengths()].map(([end,length])=>[Date.parse(end)-(length-1)*86400000,Date.parse(end)])
+  const marked=days.map(d=>{
+    const e=data.entries[d]
+    if(e?.flow?.[0]===0)return false
+    const time=Date.parse(d)
+    return bleeding(e)||spans.some(([start,end])=>start<=time&&time<=end)
+  })
+  let bands=''
+  for(let i=0;i<days.length;i++){
+    if(!marked[i])continue
+    const first=i
+    while(marked[i+1])i++
+    const range=fmt(days[first])+(i===first?'':' bis '+fmt(days[i]))
+    bands+='<rect class="cycle-band" x="'+first*step+'" y="0" width="'+(i-first+1)*step+'" height="'+height+'" rx="5"><title>Periode oder Blutung · '+range+'</title></rect>'
+  }
+  return bands
+}
 function comparison(buckets,title,days) {
   const series=focusAreas.map(k=>buckets.map(keys=>{
     const values=keys.map(d=>data.entries[d]?.[scoreKeys[k]]?.[0]).filter(Number.isInteger)
@@ -235,6 +254,7 @@ function comparison(buckets,title,days) {
   const plotWidth=available-(available<=355?32:44)-18
   const step=period===1?(indices.length===1?24:38):Math.max(period===0?38:30,plotWidth/n)
   const width=n*step, base=211
+  const bands=cycleBands(days,step,base)
   const x=i=>step*(i+.5),y=v=>18+(5-v)*43
   const tick=i=>period===0?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:period===2?'JFMAMJJASOND'[i]:i+1
   const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M0 '+y(v)+'H'+width+'"/>').join('')
@@ -280,7 +300,8 @@ function comparison(buckets,title,days) {
   if(!shown.some(line=>line.some(v=>v!==null))) return filters+missingRatings(days,days.map(d=>data.entries[d]).filter(Boolean))
   const table=buckets.map((keys,i)=>'<tr><th>'+(period===2?new Date(keys[0]+'T12:00:00').toLocaleDateString('de-DE',{month:'short'}):keys[0].slice(5).split('-').reverse().join('.')+'.')+'</th>'+shown.map(line=>'<td>'+(line[i]===null?'–':line[i].toLocaleString('de-DE',{maximumFractionDigits:1}))+'</td>').join('')+'</tr>').join('')
   return filters+'<div class="plot"><svg class="plot-axis" viewBox="0 0 18 235" aria-hidden="true">'+axis+'</svg>'+
-    '<div class="plot-scroll" tabindex="0" data-end="'+((last+1)/n)+'"><svg class="combined" style="min-width:'+width+'px" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 '+width+' 235" preserveAspectRatio="none">'+areas+grid+columns+lines+points+'</svg></div></div>'+
+    '<div class="plot-scroll" tabindex="0" data-end="'+((last+1)/n)+'"><svg class="combined" style="min-width:'+width+'px" role="img" aria-label="'+selected.map(k=>labels[k]).join(', ')+' · '+title+'" viewBox="0 0 '+width+' 235" preserveAspectRatio="none">'+bands+areas+grid+columns+lines+points+'</svg></div></div>'+
+    (bands?'<small class="band-key">Periode oder Blutung inkl. Schmierblutung</small>':'')+
     '<p class="sub">'+(period===2?'Monatsmittelwerte':'Tageswerte')+' von 1 bis 5. Fehlende Bewertungen bleiben leer.'+(width>plotWidth+1?' Seitlich wischen für weitere Werte.':'')+'</p>'+
     '<details id="values"><summary>Werte anzeigen</summary><table><thead><tr><th>'+(period===2?'Monat':'Tag')+'</th>'+selected.map(k=>'<th>'+labels[k]+'</th>').join('')+'</tr></thead><tbody>'+table+'</tbody></table></details>'
 }

@@ -20,6 +20,8 @@ Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit a
 
 Der markierte Beginn zählt als Zyklustag 1. Im Kalender kennzeichnet ein rosa Punkt eine Blutung oder Schmierblutung, ein Ring den Beginn und ein Quadrat das Ende. Die angezeigte Dauer zählt beide Grenztage mit, auch über Monatsgrenzen hinweg. Unter **Verlauf** kannst du nach Zykluseinträgen filtern. Die **Auswertungen** zählen dokumentierte Blutungstage und Beschwerden und zeigen die Abstände zwischen markierten Starttagen. Fehlende Einträge werden nicht geschätzt. Es gibt keine Vorhersage.
 
+Im Wochen- und Monatsdiagramm markiert ein rosa Hintergrund die Zeit vom eingetragenen ersten bis zum letzten Periodentag sowie einzeln erfasste Blutungen inklusive Schmierblutungen. Tage mit „Keine“ bleiben ausgespart. Ohne eingetragenes Ende wird die Markierung nicht automatisch verlängert. Die Jahresansicht zeigt Monatsmittelwerte und bleibt ohne Tagesmarkierungen.
+
 **Mit und ohne Blutung** vergleicht im Monat und Jahr die Durchschnittswerte der eingeblendeten Aspekte Stimmung, Schlaf und Verdauung. Pro Gruppe und Aspekt braucht es mindestens fünf bewertete Tage. Als Blutung zählen auch Schmierblutungen und explizit markierte Start- und Endtage. Für die Vergleichsgruppe zählt nur die Angabe „Keine“. Tage ohne Blutungsangabe werden nicht ergänzt. Die Vergleiche beschreiben Beobachtungen und belegen keine Ursache.
 
 Zyklusdaten bleiben auf dem Gerät und sind im unverschlüsselten JSON-Backup und CSV-Export enthalten.

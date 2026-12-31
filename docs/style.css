@@ -419,3 +419,8 @@ header .brand svg{width:25px;height:25px}
 .light .cycle-bar i{background:#ae3d63}
 .light .cycle-bar:last-child i{background:#326aa1}
 @media(max-width:360px){.focus-picks svg:last-child{width:13px}.focus-picks .topic-icon{width:17px}.focus-picks button{gap:3px}}
+
+.cycle-band{fill:#ff92b5;fill-opacity:.19}
+.light .cycle-band{fill:#eb548c;fill-opacity:.16}
+.band-key{display:flex;align-items:center;gap:7px;font-size:13px;margin:10px 0 0}
+.band-key:before{content:'';width:16px;height:12px;border-radius:3px;background:#ff92b53d;border:1px solid #ff92b580;flex:none}

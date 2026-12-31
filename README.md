@@ -9,14 +9,14 @@ Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installiere
 ## Dein erster Eintrag
 
 1. Wähle unter **Einstellungen → Mein Fokus** aus, welche Bereiche du festhalten möchtest. Zyklus ist anfangs ausgeschaltet.
-2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Mit den Pfeilen blätterst du jeweils zwei Wochen weiter. Gelb markiert heute, Mint gespeicherte Tage und Grau offene Tage. Wähle einen Tag, tippe auf die Smileys und öffne bei Bedarf mit dem Stift die Notiz.
+2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Mit den Pfeilen blätterst du jeweils zwei Wochen weiter. Ein gelber Rahmen markiert heute, Mint gespeicherte Tage und Grau offene Tage. Wähle einen Tag, tippe auf die Smileys und öffne bei Bedarf mit dem Stift die Notiz.
 3. Tippe unten rechts auf **Tag speichern**. Für Details öffne **Weitere Angaben**. Deine Auswahl bleibt dabei erhalten. Ohne Schnellbewertung gelangst du über **Eintrag hinzufügen** oder **Eintrag nachtragen** zum vollständigen Formular. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
 
 Mit der Zurück-Taste oder der Zurück-Geste gelangst du vom geöffneten Tag zur vorherigen Ansicht. Aus Verlauf, Auswertungen und Einstellungen kommst du zurück zu **Eintrag**. Auf der Startseite bleibt die normale Zurück-Funktion deines Geräts aktiv.
 
 ## Zyklus
 
-Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit anderen Bereichen. Markiere den ersten und den letzten Tag deiner Periode. Bei einer eintägigen Periode kannst du beide Felder am selben Tag auswählen. Du kannst die Blutungsstärke und mehrere Beschwerden unabhängig voneinander erfassen. Ein leeres Feld bedeutet keine Angabe.
+Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit anderen Bereichen. Die Leitfrage „Wie stark war deine Blutung?“ hat fünf Tropfen zur Auswahl – Keine, Leicht, Mittel, Stark und Sehr stark. Unter **Weitere Angaben → Zyklus** findest du „Erster Tag der Blutung“, „Letzter Tag der Blutung“, Schmierblutung und Beschwerden. Eine Schmierblutung ersetzt die Auswahl auf der Skala. Bei einer eintägigen Periode kannst du beide Felder am selben Tag auswählen. Du kannst die Blutungsstärke und mehrere Beschwerden unabhängig voneinander erfassen. Ein leeres Feld bedeutet keine Angabe.
 
 Der markierte Beginn zählt als Zyklustag 1. Im Kalender kennzeichnet ein rosa Punkt eine Blutung oder Schmierblutung, ein Ring den Beginn und ein Quadrat das Ende. Die angezeigte Dauer zählt beide Grenztage mit, auch über Monatsgrenzen hinweg. Unter **Verlauf** kannst du nach Zykluseinträgen filtern. Die **Auswertungen** zählen dokumentierte Blutungstage und Beschwerden und zeigen die Abstände zwischen markierten Starttagen. Fehlende Einträge werden nicht geschätzt. Es gibt keine Vorhersage.
 
@@ -28,7 +28,7 @@ Zyklusdaten bleiben auf dem Gerät und sind im unverschlüsselten JSON-Backup un
 
 ## Stimmung, Schlaf und Verdauung
 
-Die drei Leitfragen verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr gut). Die Gesichter unterscheiden sich durch ihre Form. Im vollständigen Formular stehen die optionalen Angaben unter der Notiz. Die Bereichsnamen führen zu den jeweiligen Angaben.
+Die drei Leitfragen zu Stimmung, Schlaf und Verdauung verwenden dieselbe Skala von 1 (sehr schlecht) bis 5 (sehr gut). Die Gesichter unterscheiden sich durch ihre Form. Im vollständigen Formular stehen die optionalen Angaben unter der Notiz. Die Bereichsnamen führen zu den jeweiligen Angaben.
 
 - **Stimmung** — Bewerte den Tag mit einem von fünf Smileys. Ergänze Gefühle, Aktivitäten, Ereignisse oder Freitext. „Eigene Angabe“ legt einen Begriff für die Schnellauswahl an und wählt ihn sofort aus. Unter **Einstellungen → Tagebuch → Stimmung** kannst du Begriffe hinzufügen, ändern und löschen. Frühere Einträge behalten ihren Wortlaut.
 - **Schlaf** — Halte Schlafqualität und morgendliche Erholung getrennt fest. Die üblichen Schlafzeiten für jeden Wochentag kannst du bei der Einrichtung oder unter **Einstellungen → Tagebuch → Schlaf** hinterlegen. Wähle einen Tag als Vorlage und übernimm seine Zeiten für Montag bis Freitag, das Wochenende oder alle Tage. Der Aufwachtag bestimmt den Vorschlag. Tippe auf den Vorschlag und wähle **Zeiten übernehmen** oder **Andere Zeiten**. Ohne Bestätigung werden keine vorgeschlagenen Zeiten gespeichert.

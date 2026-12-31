@@ -63,17 +63,34 @@ function cycleDay(d,e){
   const start=Object.keys(data.entries).filter(key=>key<d&&data.entries[key].periodStart).sort().pop()
   return start?1+(Date.parse(d)-Date.parse(start))/86400000:null
 }
-function cycleFields(){
+function flowIcon(value){
+  const level=[0,0,1,2,3,4][value]
+  const fill=['#f6e2e9','#ffc8d8','#ff9dbb','#fa668f','#d93368'][level]
+  const shape='M24 3C21 10 8 22 8 30a16 16 0 1 0 32 0C40 22 27 10 24 3Z'
+  return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linecap="round">'+
+    '<path d="'+shape+'" fill="'+fill+'" stroke="#502137" stroke-width="1.7"/>'+
+    '<path d="M15 28q1-4 5-8" stroke="white" opacity=".8" stroke-width="3"/>'+
+    '<path d="M18 31v1m12-1v1m-10 5q4 3 8 0" stroke="'+(level===4?'#fff':'#502137')+'" stroke-width="2" fill="none"/>'+
+    (level?'<g fill="#732440">'+Array.from({length:level},(_,i)=>'<circle cx="'+(24+(i-(level-1)/2)*4.5)+'" cy="24" r="1.5"/>').join('')+'</g>':'')+'</svg>'
+}
+function cycleQuestion(){
+  if(!cycleEnabled())return ''
+  const value=current().flow?.[0]
+  return '<div class="aspect flow-question"><div class="row"><h2>'+topicIcon(8)+'Wie stark war deine Blutung?</h2></div>'+
+    '<div class="choices rating flow-scale">'+[0,2,3,4,5].map(i=>
+      '<button style="--pick:#ffb4cb" aria-label="Blutung · '+flowNames[i]+'" aria-pressed="'+(value===i)+'" onclick="changeCycle(this,1,'+i+')">'+flowIcon(i)+'<span>'+flowNames[i]+'</span></button>').join('')+'</div>'+
+    (value===1?'<small>Schmierblutung ausgewählt</small>':'')+'</div>'
+}
+function cycleDetails(){
   if(!cycleEnabled())return ''
   const e=current(),index=cycleDay(day,e)
-  return '<div class="cycle-fields"><div class="row"><h2>'+topicIcon(8)+'Zyklus</h2><small>'+(index?'Zyklustag '+index:'')+'</small></div>'+
-    '<div class="period-edges" role="group" aria-label="Periode">'+
-    '<button class="period-start" aria-label="Erster Tag der Periode" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+'Erster Tag</button>'+
-    '<button class="period-start period-end" aria-label="Letzter Tag der Periode" aria-pressed="'+!!e.periodEnd+'" onclick="changeCycle(this,3)">'+icon(6)+'Letzter Tag</button></div>'+
-    '<h3>Blutungsstärke</h3><div class="tags">'+flowNames.map((label,i)=>
-      '<button aria-pressed="'+(e.flow?.[0]===i)+'" onclick="changeCycle(this,1,'+i+')">'+label+'</button>').join('')+'</div>'+
+  return '<section class="cycle-fields extras s3" id="extra8"><div class="row"><h3>'+topicIcon(8)+'Zyklus</h3><small>'+(index?'Zyklustag '+index:'')+'</small></div>'+
+    '<div class="period-edges" role="group" aria-label="Blutung">'+
+    '<button class="period-start" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+'Erster Tag der Blutung</button>'+
+    '<button class="period-start period-end" aria-pressed="'+!!e.periodEnd+'" onclick="changeCycle(this,3)">'+icon(6)+'Letzter Tag der Blutung</button></div>'+
+    '<div class="tags"><button aria-pressed="'+(e.flow?.[0]===1)+'" onclick="changeCycle(this,1,1)">Schmierblutung</button></div>'+
     '<h3>Beschwerden</h3><div class="tags">'+cycleSymptoms.map((label,i)=>
-      '<button aria-pressed="'+!!e.cycleSymptoms?.includes(label)+'" onclick="changeCycle(this,2,'+i+')">'+label+'</button>').join('')+'</div></div>'
+      '<button aria-pressed="'+!!e.cycleSymptoms?.includes(label)+'" onclick="changeCycle(this,2,'+i+')">'+label+'</button>').join('')+'</div></section>'
 }
 function changeCycle(button,field,i){
   const e=current()
@@ -90,10 +107,14 @@ function changeCycle(button,field,i){
     const name=cycleSymptoms[i],items=e.cycleSymptoms||[]
     e.cycleSymptoms=items.includes(name)?items.filter(t=>t!==name):[...items,name]
   }
-  const box=button.closest('.cycle-fields')
-  const position=[...box.querySelectorAll('button')].indexOf(button)
-  box.outerHTML=cycleFields()
-  document.querySelectorAll('.cycle-fields button')[position].focus({preventScroll:true})
+  const selector=button.closest('.flow-question')?'.flow-question button':'.cycle-fields button'
+  const position=[...document.querySelectorAll(selector)].indexOf(button)
+  $('.flow-question').outerHTML=cycleQuestion()
+  if($('.cycle-fields'))$('.cycle-fields').outerHTML=cycleDetails()
+  const selected=document.querySelectorAll(selector)[position]
+  selected.focus({preventScroll:true})
+  if(field===1&&i!==1&&e.flow.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    selected.querySelector('svg').animate([{transform:'scale(.9)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:220})
   if(view===0)updateAction()
 }
 function topicIcon(k) {
@@ -333,7 +354,7 @@ function toggleNote(el){
 }
 function quickForm() {
   return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+topicIcon(k)+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
-    cycleFields()+noteField()+'</div>'
+    cycleQuestion()+noteField()+'</div>'
 }
 function updateAction() {
   $('.entry-action').outerHTML=entryAction()
@@ -343,7 +364,7 @@ function entryAction() {
   const save=form||(!saved&&(activeFocus().some(k=>current()[scoreKeys[k]]?.length)||(cycleEnabled()&&cycleItems(current()).length)||current().note?.trim()))
   const label=save?(saved?'Änderungen speichern':'Tag speichern'):saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
   const date=new Date(day+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const extra=!form&&!saved&&save&&activeFocus().length>0
+  const extra=!form&&!saved&&save
   return '<div class="entry-action">'+(extra?'<button class="action" onclick="openDay(day)">Weitere Angaben</button>':'<time datetime="'+day+'">'+date+'</time>')+
     '<button class="cta'+(save?' save-day':'')+'" aria-label="'+label+' · '+fmt(day)+'" onclick="'+(save?'saveEntry()':'openDay(day,'+saved+')')+'">'+icon(save?6:saved?5:4)+label+'</button></div>'
 }
@@ -479,11 +500,11 @@ function entryView() {
       const j=e[scoreKeys[k]]?.[0]
       return '<div class="aspect"><div class="row"><h2>'+topicIcon(k)+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
-    cycleFields()+noteField()+
-    (focus.length?'<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>':'')+
-    (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
+    cycleQuestion()+noteField()+
+    '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
+    (selectedAreas().length>1?'<div class="jumps">'+selectedAreas().map(k=>'<button class="s'+allAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
     focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+topicIcon(k)+labels[k]+'</h3>'+
-      (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+'</div>'
+      (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+cycleDetails()+'</div>'
 }
 function removeDay(d) {
   if(!confirm('Eintrag vom '+fmt(d)+' löschen?')) return

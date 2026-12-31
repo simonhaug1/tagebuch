@@ -382,3 +382,24 @@ header .brand svg{width:25px;height:25px}
 .plot-scroll{overflow-x:auto;min-width:0;flex:1;overscroll-behavior-x:contain}
 .plot .combined{height:235px;overflow:hidden}
 .chart-face svg>circle:first-child{stroke:#182e47;stroke-width:6}
+.focus-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.focus-picks button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px}
+.focus-picks svg{margin:0}
+.s3{--tone:#ffb4cb}
+.light .s3{--tone:#993052}
+.cycle-fields{grid-column:1/-1;text-align:left;padding:14px 0 8px;border-top:1px solid var(--rule)}
+.a .cycle-fields h2{margin:0;font-size:17px}
+.cycle-fields h3{font-size:15px;margin:16px 0 6px}
+.cycle-fields .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.cycle-fields button{font-size:14px;padding:9px 12px;min-height:42px;border-radius:12px;border:1px solid var(--rule)}
+.cycle-fields button[aria-pressed=true]{background:#ffb4cb;color:#40142a;font-weight:600}
+.period-start{display:flex;align-items:center;gap:8px;margin-top:10px}
+.period-start svg{width:18px;height:18px;border:1px solid currentColor;border-radius:50%}
+.period-start[aria-pressed=false] svg path{visibility:hidden}
+.score-month button{position:relative}
+.cycle-mark{display:block;position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#cb235e;outline:1px solid #fff}
+.cycle-mark.start{background:#fff;border:3px solid #cb235e;width:10px;height:10px}
+.cycle-key{display:block;margin-top:8px}
+.cycle-stats{margin-top:14px}
+.cycle-stats .date-row{text-align:left}
+@media(min-width:1000px){.daily>.note-field{grid-row:auto}}

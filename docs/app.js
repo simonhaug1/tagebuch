@@ -1,7 +1,7 @@
 'use strict'
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
-const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz']
+const labels = ['Stimmung','Ernährung','Verdauung','Schlaf','Bewegung','Stress','Essensmenge','Notiz','Zyklus']
 const questions = ['Wie war dein Tag?','Was hast du gegessen?','Wie hat sich dein Bauch heute angefühlt?','Wie hast du geschlafen?','Wie hast du dich bewegt?','Wie viel Stress hattest du?','','Was möchtest du festhalten?']
 const defaults = [
   ['Sehr schlecht','Schlecht','Okay','Gut','Sehr gut'],
@@ -42,9 +42,73 @@ let day = today(), view = data.focus ? 0 : 3, food = 0, symptom = 1
 let installPrompt, offlineReady = false
 const current = () => drafts[day] ??= {}
 const focusAreas=[0,3,2]
+const cycleFocus=8
+const allAreas=[...focusAreas,cycleFocus]
+const flowNames=['Keine','Schmierblutung','Leicht','Mittel','Stark','Sehr stark']
+const cycleSymptoms=['Krämpfe','Kopfschmerzen','Rückenschmerzen','Brustspannen','Müdigkeit','Blähbauch']
+const cycleEnabled=()=>data.focus?.includes(cycleFocus)
+const selectedAreas=()=>cycleEnabled()?[...activeFocus(),cycleFocus]:activeFocus()
+const bleeding=e=>!!(e?.periodStart||e?.flow?.[0]>0)
+function cycleItems(e){
+  if(!e)return []
+  const flow=e.flow?.[0]
+  return [e.periodStart?'Periodenbeginn':'',flow===undefined?'':'Blutung · '+flowNames[flow],...(e.cycleSymptoms||[])].filter(Boolean)
+}
+function cycleMark(e){
+  if(!cycleEnabled()||!bleeding(e))return ''
+  return '<span class="cycle-mark'+(e.periodStart?' start':'')+'" aria-hidden="true"></span>'
+}
+function cycleDay(d,e){
+  if(e?.periodStart)return 1
+  const start=Object.keys(data.entries).filter(key=>key<d&&data.entries[key].periodStart).sort().pop()
+  return start?1+(Date.parse(d)-Date.parse(start))/86400000:null
+}
+function cycleFields(){
+  if(!cycleEnabled())return ''
+  const e=current(),index=cycleDay(day,e)
+  return '<div class="cycle-fields"><div class="row"><h2>Zyklus</h2><small>'+(index?'Zyklustag '+index:'')+'</small></div>'+
+    '<button class="period-start" aria-pressed="'+!!e.periodStart+'" onclick="changeCycle(this,0)">'+icon(6)+' Erster Tag der Periode</button>'+
+    '<h3>Blutungsstärke</h3><div class="tags">'+flowNames.map((label,i)=>
+      '<button aria-pressed="'+(e.flow?.[0]===i)+'" onclick="changeCycle(this,1,'+i+')">'+label+'</button>').join('')+'</div>'+
+    '<h3>Beschwerden</h3><div class="tags">'+cycleSymptoms.map((label,i)=>
+      '<button aria-pressed="'+!!e.cycleSymptoms?.includes(label)+'" onclick="changeCycle(this,2,'+i+')">'+label+'</button>').join('')+'</div></div>'
+}
+function changeCycle(button,field,i){
+  const e=current()
+  if(field===0){
+    e.periodStart=e.periodStart?'':'start'
+    if(e.periodStart&&e.flow?.[0]===0)e.flow=[]
+  }else if(field===1){
+    e.flow=e.flow?.[0]===i?[]:[i]
+    if(e.flow[0]===0)e.periodStart=''
+  }else{
+    const name=cycleSymptoms[i],items=e.cycleSymptoms||[]
+    e.cycleSymptoms=items.includes(name)?items.filter(t=>t!==name):[...items,name]
+  }
+  const box=button.closest('.cycle-fields')
+  const position=[...box.querySelectorAll('button')].indexOf(button)
+  box.outerHTML=cycleFields()
+  document.querySelectorAll('.cycle-fields button')[position].focus({preventScroll:true})
+  if(view===0)updateAction()
+}
+function cycleStats(days){
+  const dates=days.filter(d=>cycleItems(data.entries[d]).length)
+  const starts=Object.keys(data.entries).filter(d=>data.entries[d].periodStart).sort()
+  const selected=starts.filter(d=>days.includes(d))
+  const count=dates.filter(d=>bleeding(data.entries[d])).length
+  const symptoms=cycleSymptoms.map(t=>[t,dates.filter(d=>data.entries[d].cycleSymptoms?.includes(t)).length]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1])
+  return '<section class="cycle-stats"><h2>Zyklus</h2>'+
+    (!dates.length?'<p class="sub">Keine Zyklusangaben im Zeitraum.</p>':
+    '<p>'+count+(count===1?' Tag':' Tage')+' mit Blutung inkl. Schmierblutung · '+dates.length+(dates.length===1?' Tag erfasst':' Tage erfasst')+'</p>'+
+    selected.map(d=>{
+      const previous=starts[starts.indexOf(d)-1]
+      const gap=previous?(Date.parse(d)-Date.parse(previous))/86400000:null
+      return '<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)"><span>Beginn · '+d.split('-').reverse().join('.')+(gap?'<br><small>Abstand zum vorigen Beginn · '+gap+' Tage</small>':'')+'</span>'+icon(2)+'</button>'
+    }).join('')+symptoms.map(([t,n])=>'<div class="row tagrow"><span>'+t+'</span><strong>'+n+(n===1?' Tag':' Tage')+'</strong></div>').join(''))+'</section>'
+}
 function activeFocus() {
   const selected=focusAreas.filter(k=>data.focus?.includes(k))
-  return selected.length?selected:focusAreas
+  return selected.length||cycleEnabled()?selected:focusAreas
 }
 function persist(next) {
   try {
@@ -183,19 +247,21 @@ function fortnightView() {
     const saved=!!data.entries[d],future=d>now
     const values=saved?focus.map(k=>data.entries[d][scoreKeys[k]]?.[0]):[]
     const marks=values.map((v,i)=>labels[focus[i]]+' '+(v===undefined?'ohne Bewertung':(v+1)+' von 5'))
+    if(cycleEnabled())marks.push(...cycleItems(data.entries[d]))
     const status=saved?['eingetragen',...marks].join(', '):future?'zukünftig':'offen'
     return '<button class="'+(saved?'done':future?'future':'empty')+'" '+
       (d===now?'aria-current="date" ':'')+(future?'disabled ':'')+
       'aria-pressed="'+(d===day)+'" aria-label="'+fmt(d)+', '+status+'" onclick="selectDate(&quot;'+d+'&quot;)">'+
-      Number(d.slice(-2))+(saved?calendarFaces(focus,values):'')+'</button>'
+      Number(d.slice(-2))+(saved&&focus.length?calendarFaces(focus,values):'')+cycleMark(data.entries[d])+'</button>'
   }).join('')
   const saved=data.entries[day],isToday=day===now
-  return '<button class="active-focus" onclick="go(3)">Fokus · '+activeFocus().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · zwei Wochen" onclick="moveFortnight(-1)">'+icon(3)+'</button>'+
+  return '<button class="active-focus" onclick="go(3)">Fokus · '+selectedAreas().map(i=>labels[i]).join(' · ')+' '+icon(8)+'</button><div class="row month-head"><button aria-label="Zurück · zwei Wochen" onclick="moveFortnight(-1)">'+icon(3)+'</button>'+
     '<h1>'+title+'</h1><button aria-label="Vor · zwei Wochen" '+(dates.includes(now)?'disabled':'')+' onclick="moveFortnight(1)">'+icon(2)+'</button></div>'+
     '<div class="planner">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
     grid+'</div>'+
     '<div class="legend"><small>'+icon(6)+' '+done+' eingetragen</small><small><i></i> Offen</small><small><i></i> Heute</small></div>'+
     '<div class="selected-day"><small>'+fmt(day)+'</small><h2>'+(saved?(isToday?'Heute schon eingetragen':'Tag bereits eingetragen'):'Wie war dein Tag?')+'</h2>'+
+    (saved&&cycleEnabled()&&cycleDay(day,saved)?'<small>Zyklustag '+cycleDay(day,saved)+'</small>':'')+
     (saved?dayFaces(saved):'')+
     (saved?dayPreview(saved):quickForm())+'</div>'+
     (!isToday?'<button class="action today-link" onclick="selectDate(today())">Zu heute</button>':'')
@@ -215,17 +281,17 @@ function toggleNote(el){
 }
 function quickForm() {
   return '<div class="quick">'+activeFocus().map(k=>'<div class="aspect"><div class="row"><h2>'+labels[k]+'</h2><small>'+ (options[0][current()[scoreKeys[k]]?.[0]]||'')+'</small></div>'+scale(k)+'</div>').join('')+
-    noteField()+'</div>'
+    cycleFields()+noteField()+'</div>'
 }
 function updateAction() {
   $('.entry-action').outerHTML=entryAction()
 }
 function entryAction() {
   const saved=!!data.entries[day], form=view===2
-  const save=form||(!saved&&(activeFocus().some(k=>current()[scoreKeys[k]]?.length)||current().note?.trim()))
+  const save=form||(!saved&&(activeFocus().some(k=>current()[scoreKeys[k]]?.length)||(cycleEnabled()&&cycleItems(current()).length)||current().note?.trim()))
   const label=save?(saved?'Änderungen speichern':'Tag speichern'):saved?'Eintrag bearbeiten':day===today()?'Eintrag hinzufügen':'Eintrag nachtragen'
   const date=new Date(day+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const extra=!form&&!saved&&save
+  const extra=!form&&!saved&&save&&activeFocus().length>0
   return '<div class="entry-action">'+(extra?'<button class="action" onclick="openDay(day)">Weitere Angaben</button>':'<time datetime="'+day+'">'+date+'</time>')+
     '<button class="cta'+(save?' save-day':'')+'" aria-label="'+label+' · '+fmt(day)+'" onclick="'+(save?'saveEntry()':'openDay(day,'+saved+')')+'">'+icon(save?6:saved?5:4)+label+'</button></div>'
 }
@@ -250,7 +316,7 @@ function dayFaces(e) {
 }
 function dayPreview(e) {
   const items=[
-    ...(e.tags0||[]),...(e.tags1||[]),...(e.tags2||[]),e.rest,
+    ...cycleItems(e),...(e.tags0||[]),...(e.tags1||[]),...(e.tags2||[]),e.rest,
     [e.bed,e.wake].filter(Boolean).join(' – '),
     ...[2,3,1,6,4,5].flatMap(k=>(e[k]||[]).map(j=>options[k][j])),
     ...(e.tags3||[]),...(e.tags4||[])
@@ -276,12 +342,13 @@ function historyRow(d,newMonth) {
 function matchesHistory(e) {
   const keys=filters.aspect===''?focusAreas:[Number(filters.aspect)]
   if(filters.low&&!keys.some(k=>e[scoreKeys[k]]?.[0]<=1))return false
-  if(filters.aspect!==''&&!filters.low){
+  if(filters.aspect===String(cycleFocus)&&!cycleItems(e).length)return false
+  if(filters.aspect!==''&&filters.aspect!==String(cycleFocus)&&!filters.low){
     const k=keys[0]
     const details=k===0?[e.tags0,e.tags1,e.tags2,e.moodText]:k===3?[e.rest,e.bed,e.wake,e[3]]:[e[2],e.tags3,e.tags4]
     if(!e[scoreKeys[k]]?.length&&!details.some(v=>v?.length))return false
   }
-  const text=[e.note,e.moodText,e.rest,...kinds.flatMap((_,i)=>e[tagKey(i)]||[]),
+  const text=[...cycleItems(e),e.note,e.moodText,e.rest,...kinds.flatMap((_,i)=>e[tagKey(i)]||[]),
     ...options.flatMap((names,k)=>(e[k]||[]).map(j=>names[j]))].filter(Boolean).join(' ')
   return optionKey(text).includes(optionKey(filters.query))
 }
@@ -314,6 +381,8 @@ function filterHistory(reset=false) {
   }
   filters.query=$('#query').value
   filters.aspect=$('#filter-aspect').value
+  $('#low').disabled=filters.aspect===String(cycleFocus)
+  if($('#low').disabled)$('#low').checked=false
   filters.only=$('#only').checked
   filters.low=$('#low').checked
   historyLimit=28
@@ -336,11 +405,11 @@ function observeHistory(){
 }
 function historyView() {
   return '<h1>Verlauf</h1><div class="search-row"><input type="search" id="query" aria-label="Notizen und Aktivitäten suchen" placeholder="Suchen …" oninput="filterHistory()">'+
-    '<select id="filter-aspect" aria-label="Aspekt" onchange="filterHistory()"><option value="">Alle Aspekte</option>'+focusAreas.map(k=>'<option value="'+k+'" '+(filters.aspect===String(k)?'selected':'')+'>'+labels[k]+'</option>').join('')+'</select></div>'+
-    '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
+    '<select id="filter-aspect" aria-label="Aspekt" onchange="filterHistory()"><option value="">Alle Aspekte</option>'+allAreas.map(k=>'<option value="'+k+'" '+(filters.aspect===String(k)?'selected':'')+'>'+labels[k]+'</option>').join('')+'</select></div>'+
+    '<div class="filter-row"><label><input type="checkbox" id="only" '+(filters.only?'checked':'')+' onchange="filterHistory()">Nur mit Eintrag</label><label><input type="checkbox" id="low" '+(filters.aspect===String(cycleFocus)?'disabled ':'')+(filters.low?'checked':'')+' onchange="filterHistory()">Werte 1–2</label></div><div id="results">'+historyResults()+'</div>'
 }
 function summary(e) {
-  return dayFaces(e)+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
+  return dayFaces(e)+(cycleItems(e).length?'<p>'+esc(cycleItems(e).join(' · '))+'</p>':'')+[1,6,2,3,4,5].filter(k=>e[k]?.length).map(k=>'<p>'+labels[k]+' · '+e[k].map(j=>esc(options[k][j])).join(', ')+'</p>').join('')+
     extraSummary(e)+(e.note?'<p>'+esc(e.note)+'</p>':'')
 }
 function entryView() {
@@ -358,8 +427,8 @@ function entryView() {
       const j=e[scoreKeys[k]]?.[0]
       return '<div class="aspect"><div class="row"><h2>'+questions[k]+'</h2><small>'+(j===undefined?'':options[0][j])+'</small></div>'+scale(k)+'</div>'
     }).join('')+
-    noteField()+
-    '<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>'+
+    cycleFields()+noteField()+
+    (focus.length?'<h2 class="extras-title">Weitere Angaben <small>· optional</small></h2>':'')+
     (focus.length>1?'<div class="jumps">'+focus.map(k=>'<button class="s'+focusAreas.indexOf(k)+'" onclick="document.getElementById(&quot;extra'+k+'&quot;).scrollIntoView()">'+labels[k]+'</button>').join('')+'</div>':'')+
     focus.map(k=>'<section id="extra'+k+'" class="extras s'+focusAreas.indexOf(k)+'"><h3>'+labels[k]+'</h3>'+
       (k===0?moodExtras():k===3?sleepFields():digestion())+'</section>').join('')+'</div>'
@@ -387,8 +456,8 @@ function foodStats() {
   return intro+'<h2>'+esc(options[2][symptom])+' nach Lebensmittelauswahl</h2>'+chart+'<p class="sub">„Mit“ bedeutet, dass du '+esc(options[1][food])+' ausgewählt hast. „Ohne“ zählt Tage mit anderen ausgewählten Lebensmitteln ohne diese Auswahl. Nur Tage mit beiden Angaben zählen. Gemeinsames Auftreten belegt keine Ursache.</p>'
 }
 function focusControls() {
-  return '<div class="focus-controls"><h2>Mein Fokus</h2><div class="focus-picks">'+focusAreas.map(k=>
-    '<button class="s'+focusAreas.indexOf(k)+'" data-focus="'+k+'" aria-pressed="'+activeFocus().includes(k)+'" onclick="toggleFocus(this)">'+icon(6)+labels[k]+'</button>'
+  return '<div class="focus-controls"><h2>Mein Fokus</h2><div class="focus-picks">'+allAreas.map(k=>
+    '<button class="s'+allAreas.indexOf(k)+'" data-focus="'+k+'" aria-pressed="'+(activeFocus().includes(k)||k===cycleFocus&&!!cycleEnabled())+'" onclick="toggleFocus(this)">'+icon(6)+labels[k]+'</button>'
   ).join('')+'</div><small id="focus-status" role="status">'+(data.focus?'Änderungen werden sofort gespeichert.':'Wähle mindestens einen Bereich.')+'</small></div>'
 }
 function chosenFocus() {
@@ -559,10 +628,10 @@ function downloadBackup() {
   if(persist(snapshot)) $('#last-export').innerHTML=exportStatus()
 }
 function exportCsv() {
-  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)']]
+  const rows=[['Datum',...labels.slice(0,7),...kinds,'Stimmungsnotiz','Erholung','Zubettgehen','Aufwachen','Notiz','Stimmung (1–5)','Schlaf (1–5)','Verdauung (1–5)','Periodenbeginn','Blutungsstärke','Zyklusbeschwerden']]
   for(const day of Object.keys(data.entries).sort()) {
     const e=data.entries[day]
-    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):'')])
+    rows.push([day,...options.map((values,i)=>e[i]?.map(j=>values[j]).join(', ')),...kinds.map((_,i)=>e[tagKey(i)]?.join(', ')),e.moodText,e.rest,e.bed,e.wake,e.note,...focusAreas.map(k=>e[scoreKeys[k]]?.length?String(e[scoreKeys[k]][0]+1):''),e.periodStart?'Ja':'',flowNames[e.flow?.[0]],e.cycleSymptoms?.join(', ')])
   }
   function cell(value='') {
     const safe=/^\s*[=+@-]/.test(value)?"'"+value:value
@@ -575,7 +644,7 @@ function readBackup(text) {
   const {format,data:copy}=JSON.parse(text)
   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
   const validList=(a,max)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<max)
-  if(!['Tagesform-1','Tagwerk-1'].includes(format)||!validList(copy.focus,6)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
+  if(!['Tagesform-1','Tagwerk-1'].includes(format)||!validList(copy.focus,9)||copy.focus.some(k=>k===6||k===7)||!copy.focus.length||!record(copy.entries)||!themes.includes(copy.theme??'dark')) throw Error()
   const extra={},hidden={}
   for(const k of editable) {
     const names=copy.extra?.[k]??[]
@@ -596,6 +665,9 @@ function readBackup(text) {
   for(const [d,e] of Object.entries(copy.entries)) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||dateKey(new Date(d+'T12:00:00'))!==d||!record(e)) throw Error()
     for(const [k,v] of Object.entries(e)) {
+      if(k==='periodStart'&&(v===''||v==='start'&&e.flow?.[0]!==0))continue
+      if(k==='flow'&&validList(v,flowNames.length)&&v.length<=1)continue
+      if(k==='cycleSymptoms'&&validTags(v)&&v.every(t=>cycleSymptoms.includes(t)))continue
       if(['note','moodText'].includes(k)&&typeof v==='string') continue
       if(['bed','wake'].includes(k)&&validTime(v)) continue
       if(['sleepScore','gutScore'].includes(k)&&validList(v,5)&&v.length<=1) continue

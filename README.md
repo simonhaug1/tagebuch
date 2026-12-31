@@ -2,17 +2,25 @@
 
 [**Tagesform öffnen**](https://simonhaug1.github.io/tagebuch/)
 
-Tagesform ist ein persönliches Tagebuch für Stimmung, Schlaf und Verdauung. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf findest du deine Einträge nach Datum sortiert.
+Tagesform ist ein persönliches Tagebuch für Stimmung, Schlaf, Verdauung und Zyklus. Du entscheidest, welche Fragen du jeden Tag beantworten möchtest. Im Verlauf findest du deine Einträge nach Datum sortiert.
 
 Die App läuft im Browser, lässt sich als Progressive Web App (PWA) installieren und funktioniert auch offline. Du brauchst kein Konto.
 
 ## Dein erster Eintrag
 
-1. Wähle unter **Einstellungen → Mein Fokus** aus, ob du Stimmung, Schlaf und Verdauung festhalten möchtest.
+1. Wähle unter **Einstellungen → Mein Fokus** aus, welche Bereiche du festhalten möchtest. Zyklus ist anfangs ausgeschaltet.
 2. Unter **Eintrag** siehst du die vorige und die aktuelle Woche. Mit den Pfeilen blätterst du jeweils zwei Wochen weiter. Gelb markiert heute, Mint gespeicherte Tage und Grau offene Tage. Wähle einen Tag, tippe auf die Smileys und öffne bei Bedarf mit dem Stift die Notiz.
 3. Tippe unten rechts auf **Tag speichern**. Für Details öffne **Weitere Angaben**. Deine Auswahl bleibt dabei erhalten. Ohne Schnellbewertung gelangst du über **Eintrag hinzufügen** oder **Eintrag nachtragen** zum vollständigen Formular. Unten rechts öffnet **Eintrag bearbeiten** direkt das ausgefüllte Formular. Zum Löschen öffnest du den Tag im **Verlauf** und tippst auf **Eintrag löschen**.
 
 Mit der Zurück-Taste oder der Zurück-Geste gelangst du vom geöffneten Tag zur vorherigen Ansicht. Aus Verlauf, Auswertungen und Einstellungen kommst du zurück zu **Eintrag**. Auf der Startseite bleibt die normale Zurück-Funktion deines Geräts aktiv.
+
+## Zyklus
+
+Aktiviere **Einstellungen → Mein Fokus → Zyklus** allein oder zusammen mit anderen Bereichen. Markiere den ersten Tag einer Periode ausdrücklich. Du kannst die Blutungsstärke und mehrere Beschwerden unabhängig voneinander erfassen. Ein leeres Feld bedeutet keine Angabe.
+
+Der markierte Beginn zählt als Zyklustag 1. Im Kalender kennzeichnet ein rosa Punkt eine Blutung oder Schmierblutung, ein Ring den Beginn. Unter **Verlauf** kannst du nach Zykluseinträgen filtern. Die **Auswertungen** zählen dokumentierte Blutungstage und Beschwerden und zeigen die Abstände zwischen markierten Starttagen. Fehlende Einträge werden nicht geschätzt. Es gibt keine Vorhersage.
+
+Zyklusdaten bleiben auf dem Gerät und sind im unverschlüsselten JSON-Backup und CSV-Export enthalten.
 
 ## Stimmung, Schlaf und Verdauung
 

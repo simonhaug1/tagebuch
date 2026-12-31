@@ -200,16 +200,16 @@ function scoreCalendar(days,selected) {
   const key=shades.map((c,i)=>'<span style="background:'+c+'">'+(i+1)+'</span>').join('')
   const cells=days.map(d=>{
     const values=selected.map(k=>data.entries[d]?.[scoreKeys[k]]?.[0])
-    const label=fmt(d)+' · '+values.map((v,i)=>names[i]+': '+(v===undefined?'–':v+1)).join(', ')
+    const label=fmt(d)+(cycleEnabled()?' '+cycleItems(data.entries[d]).join(' '):'')+' · '+values.map((v,i)=>names[i]+': '+(v===undefined?'–':v+1)).join(', ')
     const fill=!multi&&values[0]!==undefined?' style="background:'+shades[values[0]]+';color:#182026"':''
     const faces=multi&&d<=now?calendarFaces(selected,values):''
     return '<button title="'+label+'" aria-label="'+label+'" '+(d>now?'disabled ':d===now?'aria-current="date" ':'')+fill+
-      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+faces+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
+      ' onclick="openDay(&quot;'+d+'&quot;)">'+Number(d.slice(-2))+cycleMark(data.entries[d])+faces+(!multi&&values[0]!==undefined?aspectFace(selected[0],values[0]):'')+'</button>'
   }).join('')
-  return '<div class="score-month'+(multi?' multi':'')+'"><small>'+(multi?'Von links nach rechts · '+names.join(' / '):names[0])+'</small>'+
+  return '<div class="score-month'+(multi?' multi':'')+'"><small>'+(multi?'Von links nach rechts · '+names.join(' / ') :(names[0]||'Zyklus'))+'</small>'+
     '<div class="calendar">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>'<small>'+t+'</small>').join('')+
-    '<span></span>'.repeat(first)+cells+'</div><div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
-    '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small></div>'
+    '<span></span>'.repeat(first)+cells+'</div>'+(selected.length?'<div class="score-key"><small>Sehr schlecht</small>'+key+'<small>Sehr gut</small></div>'+
+    '<small>'+(multi?'Grauer Punkt':'Grau')+' · keine Bewertung</small>':'')+(cycleEnabled()?'<small class="cycle-key">Rosa Punkt · Blutung &nbsp; Ring · Beginn</small>':'')+'</div>'
 }
 function comparison(buckets,title,days) {
   const series=focusAreas.map(k=>buckets.map(keys=>{
@@ -364,7 +364,9 @@ function stats() {
   }
   const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
     '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
-  let html='<h1>Auswertungen</h1>'+controls+comparison(buckets,title,days)+observations(rows,start)
+  let html='<h1>Auswertungen</h1>'+controls+
+    (visibleScores.size?comparison(buckets,title,days)+observations(rows,start):period===1?scoreCalendar(days,[]):'')+
+    (cycleEnabled()?cycleStats(days):'')
   if(visibleScores.has(0)) {
     if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)
     if(rows.some(e=>score(e)&&e.tags1?.length)) html+='<h2>Aktivitäten an guten Tagen</h2><p class="sub">Anteil mit „Gut“ oder „Sehr gut“ an allen bewerteten Tagen mit dieser Aktivität.</p>'+rank(1)

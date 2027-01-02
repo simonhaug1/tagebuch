@@ -138,10 +138,18 @@ function timeMode(mode) {
   render()
 }
 // Minutes relative to midnight on the wake-up date.
-function nightSpan(e) {
-  const minutes=t=>typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+function clockMinutes(t) {
+  return typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
     ? Number(t.slice(0,2))*60+Number(t.slice(3)) : NaN
-  const start=minutes(e?.bed),end=minutes(e?.wake)
+}
+function usualNight(d) {
+  const [bed,wake]=suggestedTimes(d)
+  const start=clockMinutes(bed),end=clockMinutes(wake)
+  const overnight=Number.isFinite(end)?start>end:start>=720
+  return [overnight?start-1440:start,end]
+}
+function nightSpan(e) {
+  const start=clockMinutes(e?.bed),end=clockMinutes(e?.wake)
   if(!Number.isFinite(start+end)||start===end)return null
   const duration=(end-start+1440)%1440
   const score=e.sleepScore?.[0]
@@ -162,7 +170,8 @@ function nightScale(spans) {
   return {
     from,to,step,
     axis:'<div class="night-axis" aria-hidden="true">'+ticks+'</div>',
-    bar:s=>'<span class="night-track" aria-hidden="true" style="--midnight:'+percent(-from)+'"><i style="background:'+s.color+';left:'+percent(s.start-from)+';width:'+percent(s.duration)+'"></i></span>'
+    bar:(s,usual=[])=>'<span class="night-track" aria-hidden="true" style="--midnight:'+percent(-from)+'"><i style="background:'+s.color+';left:'+percent(s.start-from)+';width:'+percent(s.duration)+'"></i>'+
+      usual.filter(Number.isFinite).map(t=>'<span class="usual-mark" style="left:'+percent(t-from)+'"></span>').join('')+'</span>'
   }
 }
 function nightPreview(e) {
@@ -172,7 +181,21 @@ function nightPreview(e) {
   return '<div class="night-preview s1"><div class="row"><span>Zeit im Bett</span><strong>'+timeInBed(span.duration)+'</strong></div>'+
     scale.bar(span)+scale.axis+'</div>'
 }
-function nightOverview(days,{from,to,step}) {
+function usualLines(times,from,to) {
+  const paths=[0,1].map(k=>{
+    let path='',connected=false
+    times.forEach((pair,i)=>{
+      const t=pair[k]
+      if(!Number.isFinite(t)){connected=false;return}
+      const y=100*(t-from)/(to-from)
+      path+=(connected?'V'+y:'M'+i+' '+y)+'H'+(i+1)
+      connected=true
+    })
+    return path
+  }).join('')
+  return paths?'<svg class="usual-lines" viewBox="0 0 '+times.length+' 100" preserveAspectRatio="none"><path d="'+paths+'"/><path d="'+paths+'"/></svg>':''
+}
+function nightOverview(days,{from,to,step},usual) {
   if(period===2)return ''
   const y=t=>100*(t-from)/(to-from)+'%'
   let grid=''
@@ -184,21 +207,25 @@ function nightOverview(days,{from,to,step}) {
     return s?'<i title="'+fmt(d)+' · '+e.bed+'–'+e.wake+' · '+s.rating+'" style="background:'+s.color+';top:'+y(s.start)+';height:'+100*s.duration/(to-from)+'%"></i>':'<i></i>'
   }).join('')
   const dates=[0,.333,.667,1].map(f=>days[Math.round(f*(days.length-1))])
-  return '<div class="night-overview" aria-hidden="true">'+grid+bars+'</div><div class="night-dates" aria-hidden="true">'+
+  return '<div class="night-overview" aria-hidden="true">'+grid+bars+usualLines(days.map(d=>usual.get(d)),from,to)+'</div><div class="night-dates" aria-hidden="true">'+
     dates.map(d=>'<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span>').join('')+'</div>'
 }
 function nightChart(days) {
   const nights=days.map(d=>({d,span:nightSpan(data.entries[d])})).filter(n=>n.span).reverse()
   if(!nights.length)return ''
-  const scale=nightScale(nights.map(n=>n.span))
+  const usual=new Map((period===2?nights.map(n=>n.d):days).map(d=>[d,usualNight(d)]))
+  const times=[...usual.values()].flat().filter(Number.isFinite)
+  const scale=nightScale(nights.map(n=>n.span).concat(times.map(t=>({start:t,end:t}))))
   const mean=Math.round(nights.reduce((sum,n)=>sum+n.span.duration,0)/nights.length)
   return '<section class="night-chart s1"><h2>Schlafzeiten</h2><p class="sub">Ø '+timeInBed(mean)+' im Bett · '+nights.length+(nights.length===1?' Nacht':' Nächte')+'</p>'+
-    nightOverview(days,scale)+
+    (times.length?'<small class="usual-key">Übliche Schlafzeiten</small>':'')+
+    nightOverview(days,scale,usual)+
     '<div class="night-grid"><small>Datum</small>'+scale.axis+'<small>Dauer</small></div><div class="night-list">'+
     nights.map(({d,span})=>{
       const e=data.entries[d],range=e.bed+'–'+e.wake
-      return '<button class="night-grid" onclick="openDay(&quot;'+d+'&quot;)" aria-label="'+fmt(d)+', '+range+' Uhr, '+timeInBed(span.duration)+' im Bett, Schlaf: '+span.rating+'">'+
-        '<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span><span>'+scale.bar(span)+'<small>'+range+'</small></span><span>'+timeInBed(span.duration)+'</span></button>'
+      const routine=suggestedTimes(d).map((t,i)=>Number.isFinite(usual.get(d)[i])?', '+(i?'übliches Aufwachen ':'übliches Zubettgehen ')+t:'').join('')
+      return '<button class="night-grid" onclick="openDay(&quot;'+d+'&quot;)" aria-label="'+fmt(d)+', '+range+' Uhr, '+timeInBed(span.duration)+' im Bett, Schlaf: '+span.rating+routine+'">'+
+        '<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span><span>'+scale.bar(span,usual.get(d))+'<small>'+range+'</small></span><span>'+timeInBed(span.duration)+'</span></button>'
     }).join('')+'</div></section>'
 }
 function updateNight(key,value) {

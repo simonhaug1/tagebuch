@@ -210,6 +210,13 @@ function nightOverview(days,{from,to,step},usual) {
   return '<div class="night-overview" aria-hidden="true">'+grid+bars+usualLines(days.map(d=>usual.get(d)),from,to)+'</div><div class="night-dates" aria-hidden="true">'+
     dates.map(d=>'<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span>').join('')+'</div>'
 }
+const hiddenRoutinePeriods=new Set()
+function toggleRoutineLines(button) {
+  const visible=hiddenRoutinePeriods.has(period)
+  if(visible)hiddenRoutinePeriods.delete(period)
+  else hiddenRoutinePeriods.add(period)
+  button.setAttribute('aria-pressed',String(visible))
+}
 function nightChart(days) {
   const nights=days.map(d=>({d,span:nightSpan(data.entries[d])})).filter(n=>n.span).reverse()
   if(!nights.length)return ''
@@ -218,7 +225,7 @@ function nightChart(days) {
   const scale=nightScale(nights.map(n=>n.span).concat(times.map(t=>({start:t,end:t}))))
   const mean=Math.round(nights.reduce((sum,n)=>sum+n.span.duration,0)/nights.length)
   return '<section class="night-chart s1"><h2>Schlafzeiten</h2><p class="sub">Ø '+timeInBed(mean)+' im Bett · '+nights.length+(nights.length===1?' Nacht':' Nächte')+'</p>'+
-    (times.length?'<small class="usual-key">Übliche Schlafzeiten</small>':'')+
+    (times.length?'<button type="button" class="usual-key" aria-pressed="'+!hiddenRoutinePeriods.has(period)+'" onclick="toggleRoutineLines(this)">Übliche Schlafzeiten</button>':'')+
     nightOverview(days,scale,usual)+
     '<div class="night-grid"><small>Datum</small>'+scale.axis+'<small>Dauer</small></div><div class="night-list">'+
     nights.map(({d,span})=>{

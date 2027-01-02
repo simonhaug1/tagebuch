@@ -472,7 +472,11 @@ header .brand svg{width:25px;height:25px}
 .night-overview i{position:relative;flex:1;max-width:20px;height:0;min-width:0;border-radius:5px;margin-inline:min(.18%,2px)}
 .light .night-track i,.light .night-overview i[title]{box-shadow:inset 0 0 0 1px #202b4038}
 .night-dates{display:flex;justify-content:space-between;margin:0 0 15px 24px;font-size:12px}
-.usual-key{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.usual-key{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--rule);margin-bottom:9px}
+.usual-key[aria-pressed=true]{color:var(--tone);border-color:currentColor;background:color-mix(in srgb,var(--tone) 9%,transparent)}
+.usual-key:after{content:"";width:14px;height:14px;border:1px solid currentColor;border-radius:4px;display:grid;place-items:center;font-size:12px;line-height:1}
+.usual-key[aria-pressed=true]:after{content:"✓";background:var(--tone);color:var(--bg)}
+.usual-key[aria-pressed=false]~.night-overview .usual-lines,.usual-key[aria-pressed=false]~.night-list .usual-mark{display:none}
 .usual-key:before{content:"";width:24px;border-top:2px dashed currentColor}
 .usual-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .usual-lines path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 3}

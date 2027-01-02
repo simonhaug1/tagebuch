@@ -144,7 +144,8 @@ function nightSpan(e) {
   const start=minutes(e?.bed),end=minutes(e?.wake)
   if(!Number.isFinite(start+end)||start===end)return null
   const duration=(end-start+1440)%1440
-  return {start:end-duration,end,duration}
+  const score=e.sleepScore?.[0]
+  return {start:end-duration,end,duration,color:colors[score]||'#989faa',rating:options[0][score]||'Ohne Bewertung'}
 }
 function timeInBed(n) {
   return [n>=60?Math.floor(n/60)+' Std.':'',n%60?n%60+' Min.':''].filter(Boolean).join(' ')
@@ -161,7 +162,7 @@ function nightScale(spans) {
   return {
     from,to,step,
     axis:'<div class="night-axis" aria-hidden="true">'+ticks+'</div>',
-    bar:s=>'<span class="night-track" aria-hidden="true" style="--midnight:'+percent(-from)+'"><i style="left:'+percent(s.start-from)+';width:'+percent(s.duration)+'"></i></span>'
+    bar:s=>'<span class="night-track" aria-hidden="true" style="--midnight:'+percent(-from)+'"><i style="background:'+s.color+';left:'+percent(s.start-from)+';width:'+percent(s.duration)+'"></i></span>'
   }
 }
 function nightPreview(e) {
@@ -180,7 +181,7 @@ function nightOverview(days,{from,to,step}) {
   }
   const bars=days.map(d=>{
     const e=data.entries[d],s=nightSpan(e)
-    return s?'<i title="'+fmt(d)+' · '+e.bed+'–'+e.wake+'" style="top:'+y(s.start)+';height:'+100*s.duration/(to-from)+'%"></i>':'<i></i>'
+    return s?'<i title="'+fmt(d)+' · '+e.bed+'–'+e.wake+' · '+s.rating+'" style="background:'+s.color+';top:'+y(s.start)+';height:'+100*s.duration/(to-from)+'%"></i>':'<i></i>'
   }).join('')
   const dates=[0,.333,.667,1].map(f=>days[Math.round(f*(days.length-1))])
   return '<div class="night-overview" aria-hidden="true">'+grid+bars+'</div><div class="night-dates" aria-hidden="true">'+
@@ -196,7 +197,7 @@ function nightChart(days) {
     '<div class="night-grid"><small>Datum</small>'+scale.axis+'<small>Dauer</small></div><div class="night-list">'+
     nights.map(({d,span})=>{
       const e=data.entries[d],range=e.bed+'–'+e.wake
-      return '<button class="night-grid" onclick="openDay(&quot;'+d+'&quot;)" aria-label="'+fmt(d)+', '+range+' Uhr, '+timeInBed(span.duration)+' im Bett">'+
+      return '<button class="night-grid" onclick="openDay(&quot;'+d+'&quot;)" aria-label="'+fmt(d)+', '+range+' Uhr, '+timeInBed(span.duration)+' im Bett, Schlaf: '+span.rating+'">'+
         '<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span><span>'+scale.bar(span)+'<small>'+range+'</small></span><span>'+timeInBed(span.duration)+'</span></button>'
     }).join('')+'</div></section>'
 }

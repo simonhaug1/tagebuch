@@ -768,7 +768,9 @@ function readBackup(text) {
   }
   const lastBackup=copy.lastBackup||null
   if(lastBackup&&(!/^\d{4}-\d{2}-\d{2}$/.test(lastBackup)||dateKey(new Date(lastBackup+'T12:00:00'))!==lastBackup)) throw Error()
-  return {holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine}
+  const hiddenRoutinePeriods=copy.hiddenRoutinePeriods??[]
+  if(!validList(hiddenRoutinePeriods,4)) throw Error()
+  return {holidayPreset:true,lastBackup,remind:copy.remind!==false,focus:copy.focus,entries:copy.entries,theme:copy.theme??'dark',extra,hidden,library,routine,hiddenRoutinePeriods}
 }
 async function restoreBackup(file) {
   if(!file) return

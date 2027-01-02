@@ -137,6 +137,73 @@ function timeMode(mode) {
   e.customTime=mode==='other'
   render()
 }
+// Minutes relative to midnight on the wake-up date.
+function nightSpan(e) {
+  const minutes=t=>typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+    ? Number(t.slice(0,2))*60+Number(t.slice(3)) : NaN
+  const start=minutes(e?.bed),end=minutes(e?.wake)
+  if(!Number.isFinite(start+end)||start===end)return null
+  const duration=(end-start+1440)%1440
+  return {start:end-duration,end,duration}
+}
+function timeInBed(n) {
+  return [n>=60?Math.floor(n/60)+' Std.':'',n%60?n%60+' Min.':''].filter(Boolean).join(' ')
+}
+function nightScale(spans) {
+  const from=Math.min(-360,...spans.map(s=>Math.floor(s.start/360)*360))
+  const to=Math.max(720,...spans.map(s=>Math.ceil(s.end/360)*360))
+  const percent=n=>100*n/(to-from)+'%'
+  const step=to-from>1440?720:360
+  let ticks=''
+  for(let t=Math.ceil(from/step)*step;t<=to;t+=step) {
+    ticks+='<span style="left:'+percent(t-from)+'">'+String((t/60+24)%24).padStart(2,'0')+'</span>'
+  }
+  return {
+    from,to,step,
+    axis:'<div class="night-axis" aria-hidden="true">'+ticks+'</div>',
+    bar:s=>'<span class="night-track" aria-hidden="true" style="--midnight:'+percent(-from)+'"><i style="left:'+percent(s.start-from)+';width:'+percent(s.duration)+'"></i></span>'
+  }
+}
+function nightPreview(e) {
+  const span=nightSpan(e)
+  if(!span)return ''
+  const scale=nightScale([span])
+  return '<div class="night-preview s1"><div class="row"><span>Zeit im Bett</span><strong>'+timeInBed(span.duration)+'</strong></div>'+
+    scale.bar(span)+scale.axis+'</div>'
+}
+function nightOverview(days,{from,to,step}) {
+  if(period===2)return ''
+  const y=t=>100*(t-from)/(to-from)+'%'
+  let grid=''
+  for(let t=Math.ceil(from/step)*step;t<=to;t+=step){
+    grid+='<span style="top:'+y(t)+'">'+String((t/60+24)%24).padStart(2,'0')+'</span>'
+  }
+  const bars=days.map(d=>{
+    const e=data.entries[d],s=nightSpan(e)
+    return s?'<i title="'+fmt(d)+' · '+e.bed+'–'+e.wake+'" style="top:'+y(s.start)+';height:'+100*s.duration/(to-from)+'%"></i>':'<i></i>'
+  }).join('')
+  const dates=[0,.333,.667,1].map(f=>days[Math.round(f*(days.length-1))])
+  return '<div class="night-overview" aria-hidden="true">'+grid+bars+'</div><div class="night-dates" aria-hidden="true">'+
+    dates.map(d=>'<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span>').join('')+'</div>'
+}
+function nightChart(days) {
+  const nights=days.map(d=>({d,span:nightSpan(data.entries[d])})).filter(n=>n.span).reverse()
+  if(!nights.length)return ''
+  const scale=nightScale(nights.map(n=>n.span))
+  const mean=Math.round(nights.reduce((sum,n)=>sum+n.span.duration,0)/nights.length)
+  return '<section class="night-chart s1"><h2>Schlafzeiten</h2><p class="sub">Ø '+timeInBed(mean)+' im Bett · '+nights.length+(nights.length===1?' Nacht':' Nächte')+'</p>'+
+    nightOverview(days,scale)+
+    '<div class="night-grid"><small>Datum</small>'+scale.axis+'<small>Dauer</small></div><div class="night-list">'+
+    nights.map(({d,span})=>{
+      const e=data.entries[d],range=e.bed+'–'+e.wake
+      return '<button class="night-grid" onclick="openDay(&quot;'+d+'&quot;)" aria-label="'+fmt(d)+', '+range+' Uhr, '+timeInBed(span.duration)+' im Bett">'+
+        '<span>'+d.slice(8)+'.'+d.slice(5,7)+'.</span><span>'+scale.bar(span)+'<small>'+range+'</small></span><span>'+timeInBed(span.duration)+'</span></button>'
+    }).join('')+'</div></section>'
+}
+function updateNight(key,value) {
+  current()[key]=value
+  $('#night-preview').innerHTML=nightPreview(current())
+}
 function sleepFields() {
   const e=current(),times=suggestedTimes(day),has=times.some(Boolean)
   const filled=!!(e.bed||e.wake)
@@ -149,7 +216,8 @@ function sleepFields() {
     '<div class="tags">'+(has?'<button aria-pressed="'+usual+'" style="--pick:#94e1b4" onclick="timeMode(&quot;usual&quot;)">Zeiten übernehmen</button>':'')+
     '<button aria-pressed="'+!!other+'" style="--pick:#aacdff" onclick="timeMode(&quot;other&quot;)">'+(has?'Andere Zeiten':'Zeiten eintragen')+'</button>'+
     (other||filled?'<button onclick="timeMode(&quot;skip&quot;)">Ohne Zeiten</button>':'')+'</div>'+
-    (other?'<div class="times">'+['bed','wake'].map((k,i)=>'<label>'+['Zubettgehen','Aufwachen'][i]+'<input id="'+k+'" type="time" value="'+(e[k]||'')+'" oninput="current().'+k+'=this.value"></label>').join('')+'</div>':'')+
+    (other?'<div class="times">'+['bed','wake'].map((k,i)=>'<label>'+['Zubettgehen','Aufwachen'][i]+'<input id="'+k+'" type="time" value="'+(e[k]||'')+'" oninput="updateNight(this.id,this.value)"></label>').join('')+'</div>':'')+
+    '<div id="night-preview" aria-live="polite">'+nightPreview(e)+'</div>'+
     '<h2>Schlafqualität</h2>'+choices(3)
 }
 function digestion() {
@@ -248,11 +316,11 @@ function comparison(buckets,title,days) {
   })
   const available=Math.min(510,document.documentElement.clientWidth)
   const plotWidth=available-(available<=355?32:44)-18
-  const step=period===1?(indices.length===1?24:indices.length===4?52:38):Math.max(period===0?38:30,plotWidth/n)
+  const step=period===3?Math.max(38,indices.length*14):period===1?(indices.length===1?24:indices.length===4?52:38):Math.max(period===0?38:30,plotWidth/n)
   const width=n*step, base=211
   const bands=cycleBands(days,step,base)
   const x=i=>step*(i+.5),y=v=>18+(5-v)*43
-  const tick=i=>period===0?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:period===2?'JFMAMJJASOND'[i]:i+1
+  const tick=i=>period===0?['Mo','Di','Mi','Do','Fr','Sa','So'][i]:period===2?'JFMAMJJASOND'[i]:period===3?days[i].slice(5).split('-').reverse().join('.'):i+1
   const grid=[1,2,3,4,5].map(v=>'<path stroke="currentColor" opacity=".2" d="M0 '+y(v)+'H'+width+'"/>').join('')
   const axis=[1,2,3,4,5].map(v=>'<text x="1" y="'+(y(v)+4)+'">'+v+'</text>').join('')
   let areas='',lines='',points='',last=-1
@@ -306,8 +374,8 @@ function missingRatings(days,rows) {
   const selected=[...visibleScores]
   const last=Object.keys(data.entries).sort().reverse().find(d=>selected.some(k=>data.entries[d][scoreKeys[k]]?.length))
   const message=rows.length?'Für die gespeicherten Tage fehlt hier eine Bewertung auf der Skala von 1 bis 5.':'In diesem Zeitraum gibt es noch keine Einträge.'
-  const action=last?'<button class="action" onclick="anchor=new Date(&quot;'+last+'T12:00:00&quot;);render()">Letzte Bewertung · '+last.split('-').reverse().join('.')+'</button>':'<button class="action" onclick="openDay(today())">Heute öffnen</button>'
-  const links=days.filter(d=>data.entries[d]).map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(2)+'</button>').join('')
+  const action=last?'<button class="action" onclick="if(period===3)period=1;anchor=new Date(&quot;'+last+'T12:00:00&quot;);render()">Letzte Bewertung · '+last.split('-').reverse().join('.')+'</button>':'<button class="action" onclick="openDay(today())">Heute öffnen</button>'
+  const links=visibleScores.has(3)&&rows.some(e=>nightSpan(e))?'':days.filter(d=>data.entries[d]).map(d=>'<button class="date-row" onclick="openDay(&quot;'+d+'&quot;)">'+fmt(d)+icon(2)+'</button>').join('')
   return '<p class="sub">'+message+'</p>'+action+(links?'<h2>Gespeicherte Tage</h2>'+links:'')
 }
 function observations(rows,start) {
@@ -349,12 +417,19 @@ function observations(rows,start) {
   return '<section class="insights"><h2>Vergleiche</h2>'+parts.join('')+
     '<p class="sub">Ab 5 passenden Tagen je Gruppe. '+(parts.length?'Die Werte beschreiben deine Einträge und belegen keine Ursache.':'Für den Vergleich fehlen noch Angaben.')+'</p></section>'
 }
+function rollingStart(date) {
+  const y=date.getFullYear(),m=date.getMonth()-3
+  return new Date(y,m,Math.min(date.getDate(),new Date(y,m+1,0).getDate()),12)
+}
 function stats() {
+  if(period===3)anchor=new Date()
   const y=anchor.getFullYear(),m=anchor.getMonth()
   const start=new Date(y,m,anchor.getDate()-(anchor.getDay()+6)%7,12)
-  if(period>0) start.setFullYear(y,period===1?m:0,1)
+  if(period===3)start.setTime(rollingStart(anchor).getTime())
+  else if(period>0) start.setFullYear(y,period===1?m:0,1)
   const end=new Date(start)
-  if(period===0) end.setDate(start.getDate()+7)
+  if(period===3)end.setFullYear(y,m,anchor.getDate()+1)
+  else if(period===0) end.setDate(start.getDate()+7)
   else end.setMonth(start.getMonth()+(period===1?1:12))
   const days=[]
   for(let d=new Date(start);d<end;d.setDate(d.getDate()+1)) days.push(dateKey(d))
@@ -362,7 +437,8 @@ function stats() {
   const score=e=>e[0]?.length?e[0][0]+1:null
   const lastDay=new Date(days[days.length-1]+'T12:00:00')
   const fmtShort=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short'})
-  const title=[fmtShort(start)+(start.getFullYear()!==lastDay.getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(lastDay)+' '+lastDay.getFullYear(),anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),y][period]
+  const title=period===1?anchor.toLocaleDateString('de-DE',{month:'long',year:'numeric'}):period===2?y:
+    fmtShort(start)+(start.getFullYear()!==lastDay.getFullYear()?' '+start.getFullYear():'')+' – '+fmtShort(lastDay)+' '+lastDay.getFullYear()
   const buckets=period===2?Array.from({length:12},(_,i)=>days.filter(d=>+d.slice(5,7)===i+1)):days.map(d=>[d])
   function rank(i) {
     const counts=new Map()
@@ -378,10 +454,12 @@ function stats() {
     return [...counts.values()].sort((a,b)=>(i?b.good/b.n-a.good/a.n:0)||b.n-a.n).map(c=>
       '<div class="row tagrow"><span>'+esc(c.name)+'</span><strong>'+(i?c.good+' von '+c.n+' · '+Math.round(100*c.good/c.n)+' %':c.n+(c.n===1?' Tag':' Tage'))+'</strong></div>').join('')||'<p class="sub">Keine Angaben im Zeitraum.</p>'
   }
-  const controls='<div class="themes">'+['Woche','Monat','Jahr'].map((t,i)=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
-    '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>'
+  const controls='<div class="themes periods">'+[['Woche',0],['Monat',1],['3 Monate',3],['Jahr',2]].map(([t,i])=>'<button aria-pressed="'+(period===i)+'" onclick="period='+i+';anchor=new Date();render()">'+t+'</button>').join('')+'</div>'+
+    (period===3?'<div class="rolling-range"><strong>'+title+'</strong></div>':
+    '<div class="row"><button aria-label="Zurück" onclick="shiftPeriod(-1)">'+icon(3)+'</button><strong>'+title+'</strong><button aria-label="Vor" '+(dateKey(end)>today()?'disabled':'')+' onclick="shiftPeriod(1)">'+icon(2)+'</button></div>')
   let html='<h1>Auswertungen</h1>'+controls+
     (visibleScores.size?comparison(buckets,title,days)+observations(rows,start):period===1?scoreCalendar(days,[]):'')+
+    (visibleScores.has(3)?nightChart(days):'')+
     (cycleEnabled()?cycleStats(days)+cycleComparison(days):'')
   if(visibleScores.has(0)) {
     if(rows.some(e=>e.tags0?.length)) html+='<h2>Häufigste Gefühle</h2>'+rank(0)

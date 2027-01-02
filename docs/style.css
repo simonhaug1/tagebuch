@@ -450,3 +450,24 @@ header .brand svg{width:25px;height:25px}
 .detail-line dt{font-size:13px;color:color-mix(in srgb,var(--ink) 76%,var(--bg));margin-right:8px}
 .detail-line dd,.day-details p{white-space:pre-wrap}
 @media(max-width:360px){.day-details h3{font-size:15px}.detail-score{font-size:13px}}
+.night-preview,.night-chart{font-variant-numeric:tabular-nums;font-size:14px}
+.night-preview{margin:12px 8px 0}
+.night-preview strong{color:var(--tone)}
+.night-track{display:block;position:relative;height:10px;background:color-mix(in srgb,var(--tone) 15%,transparent);border-radius:8px;margin:8px 0 4px}
+.night-track i{position:absolute;top:0;height:100%;background:var(--tone);min-width:2px;border-radius:8px}
+.night-track:after{content:"";position:absolute;left:var(--midnight);top:-3px;height:16px;border-left:1px solid var(--ink);opacity:.65}
+.night-axis{position:relative;height:18px;font-size:12px}
+.night-axis span{position:absolute;transform:translateX(-50%)}
+.night-grid{display:grid;grid-template-columns:46px 1fr 90px;gap:12px;align-items:center;text-align:left;width:100%;padding:5px 0;font-size:13px;font-weight:400}
+.night-grid>:last-child{text-align:right}
+.night-grid .night-track{margin-top:3px}
+.night-grid small{display:block;text-align:center;font-size:12px}
+.night-grid>small:first-child{text-align:left}
+.night-list{max-height:345px;overflow-y:auto;scrollbar-width:thin}
+.night-list button{border-top:1px solid var(--rule)}
+.periods button{flex:auto;padding:11px 3px;font-size:14px;white-space:nowrap}
+.rolling-range{text-align:center;padding:10px 0;font-size:15px}
+.night-overview{position:relative;display:flex;justify-content:space-around;height:132px;margin:26px 0 10px 27px}
+.night-overview span{position:absolute;left:0;right:0;border-top:1px solid var(--rule);font-size:12px;line-height:0;text-indent:-25px}
+.night-overview i{position:relative;flex:1;max-width:20px;height:0;min-width:0;border-radius:5px;background:var(--tone);margin-inline:min(.18%,2px)}
+.night-dates{display:flex;justify-content:space-between;margin:0 0 15px 24px;font-size:12px}

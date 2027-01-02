@@ -492,7 +492,7 @@ function summary(e) {
     const rating=j===undefined?'':'<span class="detail-score">'+(k===cycleFocus?cycleLevels[j]:options[0][j])+' · '+(j+1)+'/5</span>'
     return '<div class="day-group s'+allAreas.indexOf(k)+'"><div class="detail-heading">'+symbol+'<h3>'+
       (k===cycleFocus?'Menstruationsbeschwerden':labels[k])+'</h3>'+rating+'</div>'+
-      (description?'<dl>'+description+'</dl>':'')+'</div>'
+      (description?'<dl>'+description+'</dl>':'')+(k===3?nightPreview(e):'')+'</div>'
   }).join('')
   const legacy=rows(other)
   return '<div class="day-details">'+groups+
